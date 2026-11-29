@@ -1,0 +1,169 @@
+import { describe, it, expect } from 'vitest';
+import { buildSeed } from './seed.js';
+import { resolveLocation } from './geo.js';
+import { laParts, addDays } from './time.js';
+import {
+  register, signUp, checkIn, saveShelter, shelterToForm, validateActivity, validateSchedule, publishActivity,
+  updateOccurrence, occView, shiftView, findShifts, generateOccurrences,
+} from './rules.js';
+
+// Fixed "now": 10:00 AM Los Angeles today-ish; tests use the seed built at the same instant.
+const NOW = Date.now();
+const fresh = () => buildSeed(NOW);
+const today = laParts(NOW).date;
+const named = (s) => s.shelters.map((x) => ({ id: x.id, name: x.name, street: x.street, lat: x.lat, lng: x.lng }));
+
+describe('STY-5 find shelters · address verification', () => {
+  const s = fresh();
+  it('rejects empty input', () => expect(resolveLocation('', named(s)).ok).toBe(false));
+  it('accepts a known ZIP', () => expect(resolveLocation('94607', named(s))).toMatchObject({ ok: true, kind: 'zip' }));
+  it('rejects an unknown 5-digit ZIP', () => expect(resolveLocation('10001', named(s)).error).toMatch(/don't recognize ZIP/));
+  it('rejects a malformed ZIP', () => expect(resolveLocation('9460', named(s)).error).toMatch(/5 digits/));
+  it('matches a shelter by name', () => expect(resolveLocation('harbor house', named(s)).matchIds).toContain('sh-harbor'));
+  it('resolves an address with a city', () => expect(resolveLocation('500 Broadway, Oakland', named(s))).toMatchObject({ ok: true, kind: 'address' }));
+  it('rejects gibberish with suggestions', () => { const r = resolveLocation('Qwertyville', named(s)); expect(r.ok).toBe(false); expect(r.suggestions.length).toBeGreaterThan(0); });
+});
+
+describe('STY-13 register a participant', () => {
+  it('requires a preferred name', () => {
+    const s = fresh(); const o = s.occurrences.find((x) => x.activityId === 'ac-breakfast' && x.date > today && x.status === 'published');
+    expect(register(s, { occurrenceId: o.id, name: '  ' }, NOW).errors.name).toBeTruthy();
+  });
+  it('reserves one place with a reference', () => {
+    const s = fresh(); const o = s.occurrences.find((x) => x.activityId === 'ac-closet' && x.date > today);
+    const before = occView(s, o, NOW).left;
+    const r = register(s, { occurrenceId: o.id, name: 'Alex R.', comment: 'Seat near entrance' }, NOW);
+    expect(r.ok).toBe(true); expect(r.reg.ref).toMatch(/^L-\d+$/);
+    expect(occView(r.state, o, NOW).left).toBe(before - 1);
+    expect(r.state.myRegs[0]).toBe(r.reg.id);
+  });
+  it('never exceeds capacity', () => {
+    const s = fresh(); const o = s.occurrences.find((x) => x.activityId === 'ac-laundry' && x.date > today);
+    expect(occView(s, o, NOW).left).toBe(0);
+    const r = register(s, { occurrenceId: o.id, name: 'Late' }, NOW);
+    expect(r).toMatchObject({ ok: false, reason: 'full' });
+  });
+  it('refuses canceled and past events', () => {
+    const s = fresh();
+    const c = s.occurrences.find((x) => x.status === 'canceled');
+    expect(register(s, { occurrenceId: c.id, name: 'A' }, NOW).reason).toBe('canceled');
+    const p = s.occurrences.find((x) => x.date < today);
+    expect(register(s, { occurrenceId: p.id, name: 'A' }, NOW).reason).toBe('past');
+  });
+});
+
+describe('STY-14/16 shifts and staffing rules', () => {
+  it('filters by location and date range', () => {
+    const s = fresh();
+    const all = findShifts(s, { location: '', from: today, to: addDays(today, 13) }, NOW);
+    const sj = findShifts(s, { location: 'San Jose', from: today, to: addDays(today, 13) }, NOW);
+    expect(sj.length).toBeGreaterThan(0); expect(sj.length).toBeLessThan(all.length);
+    expect(sj.every((v) => v.city === 'San Jose')).toBe(true);
+  });
+  it('records one assignment', () => {
+    const s = fresh(); const r = signUp(s, { shiftId: 'sf-donation', userId: 'u-maya', note: 'Happy to help' }, NOW);
+    expect(r.ok).toBe(true); expect(shiftView(r.state, r.state.shifts.find((x) => x.id === 'sf-donation'), NOW).assignedCount).toBe(2);
+    expect(signUp(r.state, { shiftId: 'sf-donation', userId: 'u-maya' }, NOW).reason).toBe('duplicate');
+  });
+  it('reports a full shift without exceeding capacity', () => {
+    const s = fresh(); expect(signUp(s, { shiftId: 'sf-intake', userId: 'u-maya' }, NOW).reason).toBe('full');
+  });
+  it('blocks overlapping shifts', () => {
+    const s = fresh(); const a = signUp(s, { shiftId: 'sf-donation', userId: 'u-maya' }, NOW);
+    const sh = a.state.shifts.find((x) => x.title === 'Clothing closet check-in' && shiftView(a.state, x, NOW).date === shiftView(a.state, a.state.shifts.find((y) => y.id === 'sf-donation'), NOW).date);
+    if (sh) expect(signUp(a.state, { shiftId: sh.id, userId: 'u-maya' }, NOW).reason).toBe('overlap');
+  });
+  it('requires a signed-in volunteer', () => expect(signUp(fresh(), { shiftId: 'sf-donation', userId: null }, NOW).reason).toBe('auth'));
+});
+
+describe('STY-25/27 check-in', () => {
+  it('checks in exactly once and updates totals', () => {
+    const s = fresh(); const jamie = s.registrations.find((r) => r.name === 'Jamie T.');
+    const o = s.occurrences.find((x) => x.id === jamie.occurrenceId);
+    const before = occView(s, o, NOW);
+    const r = checkIn(s, { regId: jamie.id, userId: 'u-maya' }, NOW);
+    expect(r.ok).toBe(true);
+    const after = occView(r.state, o, NOW);
+    expect(after.checkedIn).toBe(before.checkedIn + 1); expect(after.expected).toBe(before.expected - 1);
+    expect(checkIn(r.state, { regId: jamie.id, userId: 'u-maya' }, NOW)).toMatchObject({ ok: false, already: true });
+  });
+  it('refuses volunteers not assigned to check-in', () => {
+    const s = fresh(); const jamie = s.registrations.find((r) => r.name === 'Jamie T.');
+    expect(checkIn(s, { regId: jamie.id, userId: 'u-v4' }, NOW).ok).toBe(false);
+  });
+});
+
+describe('STY-18/19 shelters', () => {
+  it('publishes valid changes with manager name and time', () => {
+    const s = fresh(); const sh = s.shelters.find((x) => x.id === 'sh-harbor');
+    const r = saveShelter(s, { shelterId: sh.id, form: { ...shelterToForm(sh), availableBeds: '12', closes: '22:00' }, userId: 'u-elena' }, NOW);
+    expect(r.ok).toBe(true); expect(r.shelter).toMatchObject({ availableBeds: 12, updatedBy: 'Elena Ruiz', updatedAt: NOW });
+    expect(r.shelter.intake.closes).toBe('22:00');
+  });
+  it('rejects invalid entries and leaves the listing unchanged', () => {
+    const s = fresh(); const sh = s.shelters.find((x) => x.id === 'sh-harbor');
+    const r = saveShelter(s, { shelterId: sh.id, form: { ...shelterToForm(sh), availableBeds: '99', zip: '94103', phone: '123' }, userId: 'u-elena' }, NOW);
+    expect(r.ok).toBe(false); expect(Object.keys(r.errors)).toEqual(expect.arrayContaining(['availableBeds', 'zip', 'phone']));
+    expect(r.state).toBeUndefined();
+  });
+  it('only approved managers can edit', () => {
+    const s = fresh(); const sh = s.shelters.find((x) => x.id === 'sh-harbor');
+    expect(saveShelter(s, { shelterId: sh.id, form: shelterToForm(sh), userId: 'u-sam' }, NOW).ok).toBe(false);
+  });
+  it('creates a new shelter for the manager’s provider', () => {
+    const s = fresh();
+    const form = { ...shelterToForm(null), name: 'Harbor Annex', street: '12 Pier St', city: 'Oakland', zip: '94607', phone: '5105550000', totalBeds: '10', availableBeds: '4' };
+    const r = saveShelter(s, { shelterId: null, form, userId: 'u-elena' }, NOW);
+    expect(r.ok).toBe(true); expect(r.shelter.providerId).toBe('p-harbor'); expect(r.state.sites.some((x) => x.id === `site-${r.shelter.id}`)).toBe(true);
+  });
+});
+
+describe('STY-21/22 recurring activities', () => {
+  const details = { title: 'Community breakfast', type: 'Meals', siteId: 'site-sh-harbor', start: '08:00', end: '09:00', capacity: '30', volunteerSlots: '4', access: '', comment: '' };
+  it('validates required fields', () => {
+    const e = validateActivity({ ...details, title: '', capacity: '0', end: '07:00' });
+    expect(Object.keys(e)).toEqual(expect.arrayContaining(['title', 'capacity', 'end']));
+  });
+  it('requires days for weekly schedules', () => {
+    expect(validateSchedule(details, { mode: 'recurring', repeats: 'weekly', days: [], startDate: today, endDate: addDays(today, 14) }, NOW).days).toBeTruthy();
+  });
+  it('publishes future occurrences only, with individual capacities, skipped dates canceled', () => {
+    const s = fresh();
+    const sch = { mode: 'recurring', repeats: 'daily', days: [], startDate: addDays(today, -3), endDate: addDays(today, 6), skipped: [addDays(today, 2)] };
+    const r = publishActivity(s, { details, schedule: sch, userId: 'u-elena' }, NOW);
+    expect(r.ok).toBe(true);
+    const occ = r.state.occurrences.filter((o) => o.activityId === r.activity.id);
+    expect(occ.every((o) => o.date >= today)).toBe(true);
+    expect(occ.find((o) => o.date === addDays(today, 2)).status).toBe('canceled');
+    expect(occ.every((o) => o.capacity === 30 && o.volunteerSlots === 4)).toBe(true);
+    expect(r.state.shifts.filter((x) => occ.some((o) => o.id === x.occurrenceId)).length).toBe(occ.length);
+  });
+  it('refuses to publish invalid data', () => {
+    const r = publishActivity(fresh(), { details: { ...details, type: '' }, schedule: { mode: 'once', date: today }, userId: 'u-elena' }, NOW);
+    expect(r).toMatchObject({ ok: false, step: 'details' });
+  });
+  it('generates weekly dates on selected days', () => {
+    const occ = generateOccurrences(details, { mode: 'recurring', repeats: 'weekly', days: [6], startDate: today, endDate: addDays(today, 13) }, NOW);
+    expect(occ.length).toBe(2);
+  });
+});
+
+describe('STY-23/24 change one occurrence', () => {
+  it('updates only the selected occurrence and notifies assigned volunteers', () => {
+    const s0 = fresh();
+    const target = s0.occurrences.find((o) => o.activityId === 'ac-closet' && o.date > today);
+    const sh = s0.shifts.find((x) => x.occurrenceId === target.id);
+    const s = signUp(s0, { shiftId: sh.id, userId: 'u-maya' }, NOW).state;
+    const others = s.occurrences.filter((o) => o.activityId === 'ac-closet' && o.id !== target.id);
+    const r = updateOccurrence(s, { occurrenceId: target.id, scope: 'this', userId: 'u-elena', changes: { date: target.date, start: '15:00', end: '17:00', siteId: target.siteId, capacity: '25', volunteerSlots: '3', status: 'published', comment: '' } }, NOW);
+    expect(r.ok).toBe(true);
+    expect(r.state.occurrences.find((o) => o.id === target.id).start).toBe('15:00');
+    others.forEach((o) => expect(r.state.occurrences.find((x) => x.id === o.id)).toEqual(o));
+    expect(r.state.notices.find((n) => n.userId === 'u-maya' && n.occurrenceId === target.id)).toBeTruthy();
+  });
+  it('cannot lower capacity below current registrations', () => {
+    const s = fresh(); const b = s.occurrences.find((o) => o.activityId === 'ac-breakfast' && o.date > today && o.status === 'published');
+    const r = updateOccurrence(s, { occurrenceId: b.id, scope: 'this', userId: 'u-elena', changes: { date: b.date, start: b.start, end: b.end, siteId: b.siteId, capacity: '2', volunteerSlots: '4', status: 'published', comment: '' } }, NOW);
+    expect(r.ok).toBe(false); expect(r.errors.capacity).toBeTruthy();
+  });
+});

@@ -1,0 +1,200 @@
+/* ==========================================================================
+   Bay Area Together · App styles
+   Part 1 is copied verbatim from the published Style Guide v1.0
+   (https://sammyr-cmu-f25.github.io/bay-area-together-styleguide/css/styleguide.css).
+   Part 2 adds app layout that only reuses style-guide tokens and component rules.
+   ========================================================================== */
+
+/* ---------- Part 1 · Style Guide v1.0 (verbatim) ---------- */
+body{margin:0;background:#faf8f1;color:#233e33;font-family:'DM Sans',sans-serif;font-size:17px;line-height:1.7}
+a{color:#244e3e}a:hover{color:#183a2c}
+*{box-sizing:border-box}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:#244e3e;margin:0}
+.sub{font-family:Manrope,sans-serif;font-size:14px;font-weight:700;letter-spacing:.2px;color:#5a645b;margin:0 0 14px}
+.muted{color:#5a645b}
+.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.i-lg{width:24px;height:24px}
+.row{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.grid{display:grid;gap:24px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 24px;border-radius:999px;font:600 15px/1 'DM Sans',sans-serif;border:1.5px solid transparent;text-decoration:none;cursor:pointer;white-space:nowrap}
+.btn-primary{background:#244e3e;color:#fff}.btn-primary:hover{background:#183a2c;color:#fff}
+.btn-warm{background:#f4ac8b;color:#163f2f}.btn-warm:hover{background:#ffd0b6;color:#163f2f}
+.btn-outline{background:transparent;color:#233e33;border-color:#233e33}.btn-outline:hover{background:#e9eddf;color:#233e33}
+.btn-soft{background:#e9eddf;color:#244e3e}
+.btn-danger{background:#a13924;color:#fff}
+.btn-ghost{background:transparent;color:#244e3e;text-decoration:underline;text-underline-offset:4px;padding:0 8px}
+.btn-off{background:#e4e6df;color:#5a645b;cursor:not-allowed}
+.btn-lg{min-height:56px;padding:0 30px;font-size:16px}
+.btn-sm{min-height:44px;padding:0 18px;font-size:14px}
+.btn-icon{width:48px;padding:0}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 10px;border-radius:999px;font-size:14px;font-weight:600;line-height:1.3}
+.c-open{background:#e3eedc;color:#2f6b45}.c-limit{background:#fbefd5;color:#7a4f00}.c-full{background:#f8e1da;color:#a13924}.c-closed{background:#ecece6;color:#565d57}.c-info{background:#e2ecf2;color:#2b5876}
+.tag{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid #c9d0c0;border-radius:6px;font-size:14px;font-weight:500;background:#fffdf6;color:#233e33}
+.fresh{display:inline-flex;align-items:center;gap:7px;font-size:14px;color:#5a645b}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0}
+.card{background:#fffdf6;border:1px solid #dadfd3;border-radius:14px}
+.tbl-box{overflow-x:auto;border:1px solid #dadfd3;border-radius:14px;background:#fffdf6}
+.tbl{width:100%;border-collapse:collapse;min-width:760px;font-size:15px}
+.tbl th{text-align:left;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#5a645b;padding:14px 18px;border-bottom:1px solid #dadfd3}
+.tbl td{padding:16px 18px;border-bottom:1px solid #e7e9e0;vertical-align:middle}
+.tbl tbody tr:nth-child(even){background:#f4f5ee}
+.tbl tbody tr:last-child td{border-bottom:0}
+.menu{background:#fffdf6;border:1px solid #dadfd3;border-radius:12px;box-shadow:0 12px 28px #182b241f;padding:6px;min-width:260px}
+.menu a,.menu button{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:8px;color:#233e33;text-decoration:none;font-size:15px}
+.menu a:hover,.menu button:hover{background:#e9eddf;color:#233e33}
+.menu hr{border:0;border-top:1px solid #e1e4da;margin:6px 4px}
+.alert{display:flex;gap:14px;align-items:flex-start;padding:18px 20px;border-radius:12px;font-size:15px;line-height:1.6}
+.alert strong{display:block;font-size:16px}
+.bar{height:12px;border-radius:999px;background:#e4e7dc;overflow:hidden}
+.bar span{display:block;height:100%;border-radius:999px}
+.lg{border:1px solid #dadfd3;border-radius:14px;background:#fffdf6;overflow:hidden;margin:0;padding:0;list-style:none}
+.lg li{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:14px 18px;border-top:1px solid #e7e9e0;font-size:15px;min-height:56px}
+.lg li:first-child{border-top:0}
+.lg a{display:block;padding:16px 18px;border-top:1px solid #e7e9e0;text-decoration:none;color:#233e33}
+.lg a:first-child{border-top:0}
+.lg a:hover{background:#f1f3ea;color:#233e33}
+.count{min-width:30px;padding:2px 9px;border-radius:999px;background:#244e3e;color:#fff;font-size:13px;font-weight:700;text-align:center}
+.arch{border-radius:140px 140px 12px 12px;overflow:hidden;background:#244e3e}
+.navlink{color:#233e33;text-decoration:none;font-size:15px;font-weight:600;padding:10px 4px}
+h1,h2,h3,h4,h5,h6{font-family:Manrope,sans-serif;color:#233e33}
+:focus-visible{outline:3px solid #ba593b;outline-offset:4px}
+[hidden]{display:none!important}
+
+/* ---------- Part 2 · App layout (style-guide tokens only) ---------- */
+/* Type scale from Style Guide §02 */
+.t-h1{margin:0;font-size:44px;line-height:1.15;font-weight:600;letter-spacing:-1.7px}
+.t-h2{margin:0;font-size:34px;line-height:1.2;font-weight:600;letter-spacing:-1.2px}
+.t-h3{margin:0;font-size:26px;line-height:1.3;font-weight:600;letter-spacing:-.6px}
+.t-h4{margin:0;font-size:21px;line-height:1.35;font-weight:600;letter-spacing:-.4px}
+.t-h5{margin:0;font-size:18px;line-height:1.4;font-weight:700}
+.small{font-size:15px;line-height:1.6}
+.caption{font-size:14px}
+@media(max-width:640px){.t-h1{font-size:34px;letter-spacing:-1.2px}.t-h2{font-size:28px}}
+
+button{font-family:inherit}
+.sr-only{position:absolute;left:-9999px}
+.app{min-height:100vh;display:flex;flex-direction:column;background:#faf8f1}
+.main{flex:1;width:100%;max-width:1100px;margin:0 auto;padding:28px 20px 120px}
+@media(min-width:900px){.main{padding:40px 40px 64px}}
+.narrow{max-width:640px}
+.stack{display:flex;flex-direction:column;gap:16px}
+.stack-lg{display:flex;flex-direction:column;gap:28px}
+.back{display:inline-flex;align-items:center;gap:4px;min-height:44px;font-size:15px;font-weight:600;color:#244e3e;text-decoration:none}
+
+/* Navbar · public (cream) and provider workspace (forest) — Style Guide §09 */
+.nb{position:sticky;top:0;z-index:20;padding-top:env(safe-area-inset-top,0px);background:#fffdf6;border-bottom:1px solid #dadfd3}
+.nb-in{max-width:1100px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;padding:12px 20px}
+.brand{display:flex;align-items:center;gap:10px;font-family:Manrope,sans-serif;font-weight:800;font-size:18px;letter-spacing:-.5px;color:#233e33;text-decoration:none;line-height:1.05}
+.brand-mark{width:40px;height:40px;border-radius:50%;background:#244e3e;color:#f3e7c9;display:grid;place-items:center}
+.nb-links{display:none;align-items:center;gap:6px 26px}
+.nb-links a[aria-current="page"]{color:#244e3e;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
+@media(min-width:900px){.nb-links{display:flex}}
+.nb-pro{background:#244e3e;border-bottom-color:#244e3e;color:#fffaf0}
+.nb-pro .brand{color:#fffaf0;font-size:17px}
+.nb-pro .brand-mark{width:36px;height:36px;background:#f8f2df;color:#244e3e}
+.nb-pro .nb-links a{padding:10px 16px;border-radius:999px;color:#e9ebdd;font-weight:600;font-size:15px;text-decoration:none}
+.nb-pro .nb-links a[aria-current="page"]{background:#fbf7ec;color:#244e3e;font-weight:700}
+.who{position:relative}
+.who-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 6px 0 14px;border-radius:999px;border:1px solid #dadfd3;background:#fffdf6;color:#233e33;font-size:14px;font-weight:600;cursor:pointer}
+.nb-pro .who-btn{background:#183a2c;border-color:#3f6a58;color:#fffaf0}
+.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-family:Manrope,sans-serif;font-weight:700;font-size:13px;background:#244e3e;color:#f3e7c9}
+.nb-pro .avatar{background:#f4ac8b;color:#163f2f}
+.who .menu{position:absolute;right:0;top:calc(100% + 8px);z-index:30}
+.menu button{width:100%;border:0;background:transparent;cursor:pointer;text-align:left;font-family:inherit}
+.menu .menu-label{padding:8px 12px 4px;font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#5a645b}
+
+/* Bottom bar · mobile — Style Guide §08 */
+.bb{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:#faf8f1;border-top:1px solid #dadfd3}
+.bb nav{display:flex;justify-content:space-around;background:#fffdf6;border:1px solid #dadfd3;border-radius:18px;padding:6px;max-width:520px;margin:0 auto}
+.bb a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:72px;min-height:44px;padding:8px;border-radius:12px;color:#5a645b;font-size:13px;font-weight:600;text-decoration:none;line-height:1.3}
+.bb a[aria-current="page"]{background:#e9eddf;color:#244e3e;font-weight:700}
+@media(min-width:900px){.bb{display:none}}
+.foot{text-align:center;font-size:14px;color:#5a645b;padding:16px 20px 120px;border-top:1px solid #dadfd3;background:#eeefe5}
+@media(min-width:900px){.foot{padding-bottom:20px}}
+
+/* Segmented pill — Style Guide §08 */
+.seg{display:flex;gap:4px;background:#e9eddf;padding:6px;border-radius:999px;max-width:440px}
+.seg button{flex:1;min-height:44px;border:0;border-radius:999px;font:600 15px 'DM Sans',sans-serif;cursor:pointer;padding:0 16px;background:transparent;color:#3d5245}
+.seg button[aria-selected="true"],.seg button[aria-pressed="true"]{background:#244e3e;color:#fff}
+/* Underline tabs — Style Guide §08 */
+.tabs{display:flex;gap:28px;border-bottom:1px solid #dadfd3;overflow-x:auto}
+.tabs button{padding:12px 0;min-height:44px;font-weight:600;font-size:15px;color:#5a645b;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected="true"]{font-weight:700;color:#244e3e;border-bottom-color:#244e3e}
+
+/* Forms — built from style-guide tokens (Line border, Ember focus, 44px targets, 14px min text) */
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label,.field .lbl{font-size:15px;font-weight:600;color:#233e33}
+.req{color:#a13924;font-weight:700}
+.opt{font-weight:400;color:#5a645b}
+.input,.select,.textarea{width:100%;min-height:48px;padding:10px 14px;border:1.5px solid #c9d0c0;border-radius:12px;background:#fffdf6;color:#233e33;font:400 16px/1.4 'DM Sans',sans-serif}
+.textarea{min-height:96px;resize:vertical}
+.input:focus-visible,.select:focus-visible,.textarea:focus-visible{outline:3px solid #ba593b;outline-offset:2px}
+.input[aria-invalid="true"],.select[aria-invalid="true"],.textarea[aria-invalid="true"]{border-color:#a13924;background:#fffaf7}
+.hint{font-size:14px;color:#5a645b;margin:0}
+.err{display:flex;align-items:flex-start;gap:6px;font-size:14px;font-weight:600;color:#a13924;margin:0}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:420px){.fgrid.wrap-sm{grid-template-columns:1fr}}
+.search-row{display:flex;gap:10px;align-items:flex-start}
+.search-row .field,.search-row .input{flex:1;min-width:0}
+.main,.stack,.stack-lg,.split>*,.hero>*,.cards>*{min-width:0}
+.svc .actions .btn{min-width:0}
+.choice{display:flex;flex-wrap:wrap;gap:8px}
+.choice button{min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid #c9d0c0;background:#fffdf6;color:#233e33;font:600 15px 'DM Sans',sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.choice button[aria-pressed="true"]{background:#244e3e;border-color:#244e3e;color:#fff}
+.choice button:disabled{background:#e4e6df;color:#5a645b;border-color:#e4e6df;cursor:not-allowed}
+
+/* Cards and grids */
+.cards{display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:760px){.cards{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1040px){.cards.three{grid-template-columns:repeat(3,1fr)}}
+.svc{padding:20px;display:flex;flex-direction:column}
+@media(min-width:640px){.svc{padding:24px}}
+.svc h3{margin:14px 0 4px;font-size:22px;letter-spacing:-.5px;line-height:1.3}
+.svc .meta{margin:0;font-size:15px;display:flex;gap:6px;align-items:flex-start}
+.svc .meta + .meta{margin-top:4px}
+.svc .meta .i{margin-top:3px}
+.svc .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:auto;padding-top:18px}
+.svc .actions.one{grid-template-columns:1fr}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px 10px;flex-wrap:wrap}
+.next{margin-top:14px;padding:14px 16px;background:#f1f3ea;border-radius:10px}
+.next .eyebrow{font-size:12px}
+.dl{display:grid;grid-template-columns:110px 1fr;gap:10px 16px;margin:0;font-size:15px}
+.dl dt{color:#5a645b}
+.dl dd{margin:0}
+.panel{padding:20px}
+@media(min-width:640px){.panel{padding:24px}}
+.big-num{display:flex;align-items:center;gap:16px;padding:18px 20px;background:#e9eddf;border-radius:14px}
+.big-num b{font-family:Manrope,sans-serif;font-size:44px;line-height:1;font-weight:700;color:#233e33}
+.split{display:grid;gap:28px}
+@media(min-width:900px){.split{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}}
+.hero{display:grid;gap:28px;align-items:center}
+@media(min-width:900px){.hero{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}}
+.hero-art{display:none}
+@media(min-width:900px){.hero-art{display:block}}
+.sticky-actions{display:flex;flex-direction:column;gap:10px}
+
+/* Accordion (expandable details) — interaction framework pattern */
+.acc{border:1px solid #dadfd3;border-radius:14px;background:#fffdf6;overflow:hidden}
+.acc + .acc{margin-top:10px}
+.acc button.acc-h{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:12px 18px;background:transparent;border:0;cursor:pointer;font:700 16px Manrope,sans-serif;color:#233e33;text-align:left}
+.acc-b{padding:0 18px 16px;font-size:15px}
+.acc-b p{margin:0 0 8px}
+
+/* Occurrence list */
+.occ{display:flex;flex-direction:column;gap:6px;padding:14px 18px;border-top:1px solid #e7e9e0;font-size:15px}
+.occ:first-child{border-top:0}
+.occ.sel{background:#f1f3ea;box-shadow:inset 4px 0 0 #244e3e}
+.days{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.days button{min-height:48px;border-radius:12px;border:1.5px solid #c9d0c0;background:#fffdf6;font:600 15px 'DM Sans',sans-serif;color:#233e33;cursor:pointer}
+.days button[aria-pressed="true"]{background:#244e3e;border-color:#244e3e;color:#fff}
+.notice-x{margin-left:auto}
+.empty{padding:32px 24px;text-align:center;border-style:dashed}
+.empty .ico{width:64px;height:64px;margin:0 auto;border-radius:50%;background:#e9eddf;color:#5f7a56;display:grid;place-items:center}
+.ref{font-family:Manrope,sans-serif;font-weight:700;font-size:26px;letter-spacing:.5px}
+.overlay{position:fixed;inset:0;background:#182b2466;display:grid;place-items:center;padding:20px;z-index:50}
+.dialog{max-width:440px;width:100%;padding:24px;box-shadow:0 12px 28px #182b241f}
+.demo-note{font-size:14px;color:#5a645b}
+.btn-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.btn-pair .btn,.svc .actions .btn{padding:0 12px}
+@media(max-width:440px){.who-btn.signed{padding:0 4px}.who-btn.signed .who-role{display:none}.brand{font-size:17px}}
+.alert .notice-actions{margin-top:10px}
