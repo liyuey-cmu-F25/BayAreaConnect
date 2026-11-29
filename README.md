@@ -2,7 +2,7 @@
 
 A phone-first web app for the **F26 Shelter and Homeless Services** team (CMU Silicon Valley). People can find shelters and free community events without an account. Volunteers can find shifts and check people in. Shelter managers can update listings and schedule recurring activities.
 
-- **Live app:** https://liyuey-cmu-f25.github.io/bay-area-together/
+- **Live app:** https://liyuey-cmu-f25.github.io/BayAreaConnect/
 - **Style guide (UI visual requirements):** https://sammyr-cmu-f25.github.io/bay-area-together-styleguide/
 - **Requirements traceability:** [REQUIREMENTS_TRACE.md](REQUIREMENTS_TRACE.md), which maps every user story, story-review comment and think-aloud incident to the screen and rule that implements it.
 
