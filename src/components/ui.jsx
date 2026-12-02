@@ -1,7 +1,7 @@
 // Shared UI built 1:1 from the Style Guide components (chips, tags, freshness, alerts, progress, cards, navs).
 import { useId, useState } from 'react';
 import { Check, CircleAlert, CircleX, Lock, TriangleAlert, Info, ChevronDown, ChevronUp, CircleCheck, Search } from 'lucide-react';
-import { freshness } from '../lib/time.js';
+import { freshness, laParts, fmtTime, fmtDate } from '../lib/time.js';
 import { SHELTER_STATUS } from '../lib/rules.js';
 
 const STATUS_ICON = { 'c-open': Check, 'c-limit': CircleAlert, 'c-full': CircleX, 'c-closed': Lock, 'c-info': Info };
@@ -31,7 +31,10 @@ export const Tag = ({ children }) => <span className="tag">{children}</span>;
 export function Fresh({ ms, now, prefix = 'Updated', by, full = false }) {
   const f = freshness(ms, now);
   const color = f.level === 'fresh' ? '#2f6b45' : '#d18f1f';
-  const text = full ? `${prefix} ${f.stamp}` : `${prefix} ${f.ago}`;
+  // One line carries both the clock time and how long ago (heuristic evaluation: freshness shown only once).
+  const { date, time } = laParts(ms);
+  const when = date === laParts(now).date ? `today ${fmtTime(time)}` : `${fmtDate(date, { weekday: false, year: false })} · ${fmtTime(time)}`;
+  const text = full ? `${prefix} ${f.stamp}` : `${prefix} ${when} (${f.ago})`;
   if (f.level === 'stale') {
     return <span className="fresh" style={{ color: '#7a4f00', fontWeight: 600 }}><TriangleAlert className="i" aria-hidden="true" />{text} · stale{by ? ` · ${by}` : ''}</span>;
   }
@@ -81,13 +84,13 @@ export function Field({ label, required, optional, hint, error, children, id: gi
   const id = given || auto;
   const hintId = hint ? `${id}-hint` : undefined;
   const errId = error ? `${id}-err` : undefined;
-  const describedBy = [errId, hintId].filter(Boolean).join(' ') || undefined;
+  const describedBy = (error ? errId : hintId) || undefined;
   return (
     <div className="field">
       {label && <label htmlFor={id}>{label}{required && <span className="req" aria-hidden="true"> *</span>}{optional && <span className="opt"> (optional)</span>}</label>}
       {children({ id, 'aria-invalid': error ? 'true' : undefined, 'aria-describedby': describedBy, 'aria-required': required ? 'true' : undefined })}
       {error && <p className="err" id={errId}><CircleX className="i" aria-hidden="true" style={{ marginTop: 2 }} />{error}</p>}
-      {hint && <p className="hint" id={hintId}>{hint}</p>}
+      {hint && !error && <p className="hint" id={hintId}>{hint}</p>}
     </div>
   );
 }

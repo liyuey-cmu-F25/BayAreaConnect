@@ -1,9 +1,9 @@
 // Volunteer workspace: STY-24 (schedule-change notices), STY-17 entry (View my shift), STY-14 (find shifts).
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { CalendarDays, MapPin, Users, Filter, CalendarClock } from 'lucide-react';
 import { useStore } from '../../lib/store.jsx';
-import { findShifts, shiftView, validateShiftFilters, STAFFING_RULES } from '../../lib/rules.js';
+import { findShifts, shiftView, signUp, validateShiftFilters, STAFFING_RULES } from '../../lib/rules.js';
 import { laParts, addDays, fmtDay, fmtRange, fmtStamp } from '../../lib/time.js';
 import { Accordion, Alert, Chip, Empty, Fresh, TextField } from '../../components/ui.jsx';
 
@@ -57,8 +57,17 @@ export function ShiftCard({ v, now, mine }) {
 }
 
 export default function VolunteerHome() {
-  const { state, user, now } = useStore();
+  const { state, user, now, run } = useStore();
+  const loc = useLocation();
+  const navTo = useNavigate();
+  const [flash, setFlash] = useState(loc.state?.withdrew || null);
   const today = laParts(now).date;
+  // Undo a withdrawal (heuristic evaluation: Jun)
+  const undoWithdraw = () => {
+    const res = run(signUp, { shiftId: flash.shiftId, userId: user.id, note: flash.note });
+    setFlash(res.ok ? { done: true, title: flash.title } : { ...flash, error: res.error });
+    navTo('.', { replace: true, state: null });
+  };
   const blank = { location: '', from: today, to: addDays(today, 13) };
   const [form, setForm] = useState(blank);
   const [applied, setApplied] = useState(blank);
@@ -83,6 +92,13 @@ export default function VolunteerHome() {
         <h1 className="t-h1">Hello, {user.first}</h1>
         <p className="muted" style={{ margin: '4px 0 0' }}>Your time makes a difference.</p>
       </div>
+      {flash && !flash.done && (
+        <Alert tone="info" title={`You withdrew from ${flash.title}.`}
+          action={<button type="button" className="btn btn-sm btn-outline" style={{ alignSelf: 'center' }} onClick={undoWithdraw}>Undo</button>}>
+          {flash.error ? flash.error : `${flash.when}. Your opening was released for another volunteer.`}
+        </Alert>
+      )}
+      {flash?.done && <Alert tone="success" title={`You're signed up again for ${flash.title}.`} />}
       <Notices />
 
       <section className="stack" aria-labelledby="next-h">
@@ -94,6 +110,7 @@ export default function VolunteerHome() {
 
       <section className="stack" aria-labelledby="find-h">
         <h2 className="t-h3" id="find-h">Find a shift</h2>
+        <Accordion title="How shift sign-up works">{STAFFING_RULES.map((r) => <p key={r}>• {r}</p>)}</Accordion>
         <form className="card panel stack" onSubmit={apply} noValidate aria-label="Shift filters">
           <TextField label="Location" optional value={form.location} onChange={(v) => setForm({ ...form, location: v })} hint="City, ZIP, site or provider. Leave blank for all locations." placeholder="e.g. Oakland" />
           <div className="fgrid wrap-sm">
@@ -111,7 +128,6 @@ export default function VolunteerHome() {
         {results.length
           ? <div className="cards three">{results.map((v) => <ShiftCard key={v.id} v={v} now={now} mine={v.assignedIds.includes(user.id)} />)}</div>
           : <Empty title="No shifts match" actions={<button className="btn btn-soft btn-sm" onClick={() => { setForm(blank); setApplied(blank); }}>Clear filters</button>}>Try a wider date range or a different location.</Empty>}
-        <Accordion title="How shift sign-up works">{STAFFING_RULES.map((r) => <p key={r}>• {r}</p>)}</Accordion>
       </section>
     </div>
   );

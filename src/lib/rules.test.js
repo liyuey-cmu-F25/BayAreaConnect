@@ -5,6 +5,7 @@ import { laParts, addDays } from './time.js';
 import {
   register, signUp, checkIn, saveShelter, shelterToForm, validateActivity, validateSchedule, publishActivity,
   updateOccurrence, occView, shiftView, findShifts, generateOccurrences,
+  cancelRegistration, undoCheckIn, quickUpdateBeds, validateShelter,
 } from './rules.js';
 
 // Fixed "now": 10:00 AM Los Angeles today-ish; tests use the seed built at the same instant.
@@ -165,5 +166,40 @@ describe('STY-23/24 change one occurrence', () => {
     const s = fresh(); const b = s.occurrences.find((o) => o.activityId === 'ac-breakfast' && o.date > today && o.status === 'published');
     const r = updateOccurrence(s, { occurrenceId: b.id, scope: 'this', userId: 'u-elena', changes: { date: b.date, start: b.start, end: b.end, siteId: b.siteId, capacity: '2', volunteerSlots: '4', status: 'published', comment: '' } }, NOW);
     expect(r.ok).toBe(false); expect(r.errors.capacity).toBeTruthy();
+  });
+});
+
+describe('Heuristic-evaluation fixes', () => {
+  it('cancels a registration made on this device and frees the spot', () => {
+    const s = fresh(); const o = s.occurrences.find((x) => x.activityId === 'ac-closet' && x.date > today);
+    const r = register(s, { occurrenceId: o.id, name: 'Alex R.' }, NOW);
+    const c = cancelRegistration(r.state, { regId: r.reg.id }, NOW);
+    expect(c.ok).toBe(true);
+    expect(occView(c.state, o, NOW).left).toBe(occView(s, o, NOW).left);
+    expect(c.state.myRegs).not.toContain(r.reg.id);
+  });
+  it('will not cancel someone else’s registration', () => {
+    const s = fresh(); const other = s.registrations.find((x) => x.name === 'Jamie T.');
+    expect(cancelRegistration(s, { regId: other.id }, NOW).ok).toBe(false);
+  });
+  it('undoes a mistaken check-in', () => {
+    const s = fresh(); const jamie = s.registrations.find((r) => r.name === 'Jamie T.');
+    const a = checkIn(s, { regId: jamie.id, userId: 'u-maya' }, NOW);
+    const u = undoCheckIn(a.state, { regId: jamie.id, userId: 'u-maya' }, NOW);
+    expect(u.ok).toBe(true); expect(u.reg.checkedInAt).toBeNull();
+    expect(undoCheckIn(a.state, { regId: jamie.id, userId: 'u-v4' }, NOW).ok).toBe(false);
+  });
+  it('quick bed update sets status from the count', () => {
+    const s = fresh();
+    expect(quickUpdateBeds(s, { shelterId: 'sh-harbor', availableBeds: 0, userId: 'u-elena' }, NOW).shelter.status).toBe('full');
+    expect(quickUpdateBeds(s, { shelterId: 'sh-harbor', availableBeds: 3, userId: 'u-elena' }, NOW).shelter.status).toBe('limited');
+    expect(quickUpdateBeds(s, { shelterId: 'sh-harbor', availableBeds: 20, userId: 'u-elena' }, NOW).shelter.status).toBe('open');
+    expect(quickUpdateBeds(s, { shelterId: 'sh-harbor', availableBeds: 41, userId: 'u-elena' }, NOW).ok).toBe(false);
+    expect(quickUpdateBeds(s, { shelterId: 'sh-harbor', availableBeds: 5, userId: 'u-sam' }, NOW).ok).toBe(false);
+  });
+  it('requires confirmation for overnight intake', () => {
+    const s = fresh(); const f = shelterToForm(s.shelters.find((x) => x.id === 'sh-harbor'));
+    expect(validateShelter({ ...f, opens: '08:00', closes: '07:00', overnightOk: false }).closes).toMatch(/overnight/);
+    expect(validateShelter({ ...f, opens: '08:00', closes: '07:00', overnightOk: true }).closes).toBeUndefined();
   });
 });

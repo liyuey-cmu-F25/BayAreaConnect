@@ -21,6 +21,15 @@ export function StoreProvider({ children }) {
   const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
   const [simOffline, setSimOffline] = useState(false);
   const [now, setNow] = useState(Date.now());
+  // Unsaved-changes guard: a form sets a message while it has unpublished edits; navigation asks first.
+  const [guard, setGuard] = useState(null);
+  const [pendingNav, setPendingNav] = useState(null);
+  useEffect(() => {
+    if (!guard) return undefined;
+    const h = (e) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', h);
+    return () => window.removeEventListener('beforeunload', h);
+  }, [guard]);
 
   useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* ignore */ } }, [state]);
   useEffect(() => {
@@ -42,7 +51,8 @@ export function StoreProvider({ children }) {
   const value = useMemo(() => ({
     state, run, update, reset, now, user: currentUser(state),
     offline: !online || simOffline, simOffline, setSimOffline,
-  }), [state, run, update, reset, now, online, simOffline]);
+    guard, setGuard, pendingNav, setPendingNav,
+  }), [state, run, update, reset, now, online, simOffline, guard, pendingNav]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

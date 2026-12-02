@@ -4,7 +4,7 @@ import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-r
 import { Navigation, ClipboardCheck } from 'lucide-react';
 import { useStore } from '../../lib/store.jsx';
 import { shiftView, withdraw } from '../../lib/rules.js';
-import { fmtStamp, laParts } from '../../lib/time.js';
+import { fmtStamp, laParts, fmtDate, fmtRange } from '../../lib/time.js';
 import { directionsUrl } from '../../lib/geo.js';
 import { Alert, Empty } from '../../components/ui.jsx';
 import { BackLink } from '../public/ShelterDetail.jsx';
@@ -28,7 +28,8 @@ export default function MyShift() {
 
   const doWithdraw = () => {
     const res = run(withdraw, { shiftId: id, userId: user.id });
-    if (res.ok) nav('/volunteer'); else setErr(res.error);
+    if (res.ok) nav('/volunteer', { state: { withdrew: { shiftId: id, title: v.title, note: asg.note, when: `${fmtDate(v.date)} · ${fmtRange(v.start, v.end)}` } } });
+    else setErr(res.error);
   };
 
   return (

@@ -13,9 +13,9 @@ Open the live link on a phone or a laptop. You don't need to sign in to browse.
 
 | Role | How to get there | What to try |
 |---|---|---|
-| Guest / person seeking help | Just open the app | **Services**: search `94607`, `Oakland` or `Harbor House`. **Events**: search `Oakland`, filter by type, open an event and register with a preferred name |
+| Guest / person seeking help | Just open the app | **Shelters**: search `94607`, `Oakland` or `Harbor House` and try the filters. **Events**: pick a type or dates, open an event, register with a preferred name, then cancel it from **Saved**. **Help** explains the labels |
 | Volunteer (Maya Chen) | Account menu (top right) → **Sign in** → *Continue as Maya* | **Shifts**: read the schedule-change notice, filter shifts, open *Donation sorting* → **Sign up**. **Check-in**: open today's event, search `Jamie`, **Check in participant** |
-| Manager (Elena Ruiz, Harbor House Outreach) | Sign in → *Continue as Elena* | **Edit shelter information**: change beds or hours, then **Save & publish changes** or **Discard unsaved changes**. **Create new event**: enter details → schedule → **Publish recurring activity**. **Activities → Manage dates → Edit** one date |
+| Manager (Elena Ruiz, Harbor House Outreach) | Sign in → *Continue as Elena* | **Quick update** beds on the Overview, or **Edit shelter information** to change hours, then **Save & publish changes** or **Discard unsaved changes**. **Create new event**: enter details → schedule → **Publish recurring activity**. **Activities → Manage dates → Edit** one date |
 | Manager of another provider (Sam Okafor) | Sign in → *Continue as Sam* | Shows the "approved managers only" rule: Sam can't edit Harbor House |
 
 **Demo tools** (account menu): **Simulate connection loss** shows saved results with their sync time (Story STY-6). **Reset demo data** restores the starting data.
@@ -26,7 +26,7 @@ Requires Node.js 18 or later.
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 29 business-rule tests (Vitest)
+npm test           # 34 business-rule tests (Vitest)
 npm run build      # production build in dist/
 # Deploy: push to main; GitHub Actions (.github/workflows/deploy.yml) tests, builds and publishes to GitHub Pages
 ```
@@ -63,7 +63,8 @@ src/
 - **Call shelter** and **Directions** hand off to the device's phone app and to Google Maps. They need a phone or a browser with a calling app.
 - **Schedule-change notices** appear only inside the volunteer workspace on the same device. No SMS, email or push.
 - **Offline mode** is detected from the browser's online status, or with the demo toggle. Only the last shelter search is saved for offline use.
-- **Check-in** opens only on the event day. Walk-ins (people who didn't register) can't be added yet.
+- **Check-in** opens only on the event day; mistaken check-ins can be undone the same day. Walk-ins (people who didn't register) can't be added yet.
+- **Registrations** can be canceled only on the device where they were made.
 - A map view, languages other than English, and the provider partner/team sections in the style guide's navbar are not part of the first increment.
 
 ## AI usage

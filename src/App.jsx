@@ -6,6 +6,7 @@ import ShelterDetail from './pages/public/ShelterDetail.jsx';
 import EventDetail, { Registered } from './pages/public/EventDetail.jsx';
 import Saved from './pages/public/Saved.jsx';
 import SignIn from './pages/SignIn.jsx';
+import Help from './pages/Help.jsx';
 import VolunteerHome from './pages/volunteer/VolunteerHome.jsx';
 import ShiftDetail from './pages/volunteer/ShiftDetail.jsx';
 import MyShift from './pages/volunteer/MyShift.jsx';
@@ -40,6 +41,7 @@ export default function App() {
             <Route path="/event/:id/registered/:regId" element={<Registered />} />
             <Route path="/saved" element={<Saved />} />
             <Route path="/signin" element={<SignIn />} />
+            <Route path="/help" element={<Help />} />
             <Route path="/volunteer" element={<Require role="volunteer"><VolunteerHome /></Require>} />
             <Route path="/volunteer/shift/:id" element={<Require role="volunteer"><ShiftDetail /></Require>} />
             <Route path="/volunteer/my/:id" element={<Require role="volunteer"><MyShift /></Require>} />

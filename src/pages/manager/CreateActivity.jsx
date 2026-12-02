@@ -79,7 +79,7 @@ export default function CreateActivity() {
             </div>
             <p className="hint">Timezone: America/Los_Angeles</p>
             <div className="fgrid">
-              <TextField label="Participant capacity" required type="number" min={1} inputMode="numeric" value={d.capacity} onChange={setF('capacity')} error={errors.capacity} hint="Places per date" />
+              <TextField label="Participant capacity" required type="number" min={1} inputMode="numeric" value={d.capacity} onChange={setF('capacity')} error={errors.capacity} hint="Spots per date" />
               <TextField label="Volunteer slots" required type="number" min={0} inputMode="numeric" value={d.volunteerSlots} onChange={setF('volunteerSlots')} error={errors.volunteerSlots} hint="Per date · 0 if none" />
             </div>
             <TextArea label="Access requirements" optional value={d.access} onChange={setF('access')} error={errors.access} placeholder="Everyone welcome. Step-free entry." />
@@ -95,7 +95,7 @@ export default function CreateActivity() {
           <div className="card panel stack" style={{ gap: 6 }}>
             <div className="top"><h2 className="t-h4">{d.title}</h2><button type="button" className="btn btn-ghost btn-sm" onClick={() => { setStep(1); setFlash(null); }}><Pencil className="i" aria-hidden="true" />Edit details</button></div>
             <p className="small" style={{ margin: 0 }}>{d.type} · {fmtRange(d.start, d.end)} · {site?.name}, {site?.street}</p>
-            <p className="small muted" style={{ margin: 0 }}>{d.capacity} participant places · {d.volunteerSlots} volunteer slots per date</p>
+            <p className="small muted" style={{ margin: 0 }}>{d.capacity} participant spots · {d.volunteerSlots} volunteer slots per date</p>
             {d.access && <p className="small muted" style={{ margin: 0 }}>Access: {d.access}</p>}
           </div>
           <ErrorSummary errors={errors} labels={SLABELS} />
@@ -137,7 +137,7 @@ export default function CreateActivity() {
                     <div key={o.date} className="occ" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
                       <div>
                         <div style={{ fontWeight: 600 }}>{fmtDate(o.date, { year: false })} · {fmtRange(o.start, o.end)}</div>
-                        {o.past ? <Chip cls="c-closed">Past · won't open</Chip> : skipped ? <Chip cls="c-closed">Skipped · canceled</Chip> : <Chip cls="c-open">Will publish · {d.capacity} places</Chip>}
+                        {o.past ? <Chip cls="c-closed">Past · won't open</Chip> : skipped ? <Chip cls="c-closed">Skipped · canceled</Chip> : <Chip cls="c-open">Will publish · {d.capacity} spots</Chip>}
                       </div>
                       {!o.past && <button type="button" className="btn btn-ghost btn-sm" onClick={() => toggleSkip(o.date)}>{skipped ? 'Include date' : 'Skip date'}</button>}
                     </div>

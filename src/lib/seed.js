@@ -3,7 +3,7 @@
 import { laParts, addDays, dow } from './time.js';
 
 const H = 3600000, M = 60000;
-export const SEED_VERSION = 9;
+export const SEED_VERSION = 10;
 
 export function buildSeed(now = Date.now()) {
   const today = laParts(now).date;
@@ -40,6 +40,9 @@ export function buildSeed(now = Date.now()) {
     sh({ id: 'sh-sunny', providerId: 'p-southbay', name: 'Sunnyvale Safe Harbor', street: '420 S Mathilda Ave', city: 'Sunnyvale', zip: '94086', lat: 37.3720, lng: -122.0300, phone: '(408) 555-0101', intake: { days: 'Weekends', opens: '18:00', closes: '21:00' }, totalBeds: 20, availableBeds: null, status: 'closed', updatedAt: now - 52 * H, updatedBy: 'Volunteer lead', access: '', notes: 'Weekend-only site.' }),
     sh({ id: 'sh-fremont', providerId: 'p-southbay', serviceType: 'Family shelter', name: 'Fremont Family Haven', street: '39155 Liberty St', city: 'Fremont', zip: '94538', lat: 37.5500, lng: -121.9800, phone: '(510) 555-0155', intake: { days: 'Every day', opens: '15:00', closes: '20:00' }, totalBeds: 20, availableBeds: 5, status: 'open', updatedAt: todayAgo(180), updatedBy: 'Front desk', access: 'Families only.', notes: '' }),
   ];
+
+  const TAGS = { 'sh-harbor': ['Pets OK', 'Wheelchair access'], 'sh-lakeside': ['Women', 'Families'], 'sh-berkeley': ['Wheelchair access'], 'sh-riverside': ['Families', 'Pets OK'], 'sh-fremont': ['Families'], 'sh-sunny': ['Youth'], 'sh-mission': ['Wheelchair access'] };
+  shelters.forEach((s) => { s.tags = TAGS[s.id] || []; });
 
   const sites = [
     ...shelters.map((s) => ({ id: `site-${s.id}`, providerId: s.providerId, name: s.name.replace(' Shelter', ''), street: s.street, city: s.city, zip: s.zip, lat: s.lat, lng: s.lng })),

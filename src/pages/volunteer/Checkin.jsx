@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ClipboardCheck, Search as SearchIcon, UserCheck, Lock } from 'lucide-react';
 import { useStore } from '../../lib/store.jsx';
-import { checkIn, checkinAuthorized, occView, shiftView } from '../../lib/rules.js';
+import { checkIn, undoCheckIn, checkinAuthorized, occView, shiftView } from '../../lib/rules.js';
 import { fmtDate, fmtDay, fmtRange, fmtStamp, fmtTime, laParts } from '../../lib/time.js';
 import { Alert, Chip, Empty, Seg } from '../../components/ui.jsx';
 import { BackLink } from '../public/ShelterDetail.jsx';
@@ -47,6 +47,7 @@ export function CheckinEvent() {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
   const [msg, setMsg] = useState(null);
+  const [undoAsk, setUndoAsk] = useState(null);
   const occ = state.occurrences.find((o) => o.id === occId);
   if (!occ) return <Empty title="We couldn't find this event" actions={<Link className="btn btn-primary btn-sm" to="/volunteer/checkin">Check-in</Link>}>It may have been removed.</Empty>;
   if (!checkinAuthorized(state, occId, user.id)) {
@@ -63,6 +64,11 @@ export function CheckinEvent() {
   const doCheck = (r) => {
     const res = run(checkIn, { regId: r.id, userId: user.id });
     setMsg(res.ok ? { tone: 'success', title: `${r.name} is checked in.`, text: `Ref ${r.ref} · ${fmtTime(laParts(res.reg.checkedInAt).time)}` } : { tone: res.already ? 'warn' : 'error', title: res.error, text: '' });
+  };
+  const doUndo = (r) => {
+    const res = run(undoCheckIn, { regId: r.id, userId: user.id });
+    setUndoAsk(null);
+    setMsg(res.ok ? { tone: 'info', title: `${r.name}'s check-in was undone.`, text: `Ref ${r.ref} is back to Registered.` } : { tone: 'error', title: res.error, text: '' });
   };
   const search = (e) => { e.preventDefault(); setQuery(text); setMsg(null); };
 
@@ -116,13 +122,21 @@ export function CheckinEvent() {
                     {r.checkedInAt ? <Chip cls="c-open">Checked in</Chip> : <span className="tag">Registered</span>}
                     {r.checkedInAt
                       ? <button className="btn btn-off btn-sm" disabled style={{ width: '100%' }}>Already checked in</button>
-                      : <button className="btn btn-primary btn-sm" style={{ width: '100%' }} disabled={!isToday || o.canceled} onClick={() => doCheck(r)}>Check in participant</button>}
+                      : <button className="btn btn-primary btn-sm" style={{ width: '100%' }} disabled={!isToday || o.canceled} onClick={() => doCheck(r)} aria-label={`Check in ${r.name}, reference ${r.ref}`}>Check in participant</button>}
+                    {/* Correct a mistaken check-in (heuristic evaluation: Ivy) */}
+                    {r.checkedInAt && isToday && (undoAsk === r.id ? (
+                      <span className="row" style={{ gap: 6, justifyContent: 'flex-end' }} role="group" aria-label={`Confirm undo for ${r.name}`}>
+                        <span className="caption">Undo {r.name}'s check-in?</span>
+                        <button className="btn btn-danger btn-sm" onClick={() => doUndo(r)}>Undo</button>
+                        <button className="btn btn-outline btn-sm" onClick={() => setUndoAsk(null)}>Keep</button>
+                      </span>
+                    ) : <button className="btn btn-ghost btn-sm" onClick={() => setUndoAsk(r.id)} aria-label={`Undo check-in for ${r.name}`}>Undo check-in</button>)}
                   </div>
                 </li>
               ))}
             </ul>
           ) : <Empty icon={UserCheck} title="Everyone is checked in">All registered participants have arrived.</Empty>}
-          <p className="caption muted" style={{ margin: 0 }}>Attendance updated {fmtStamp(lastCheck)}. Checked-in participants cannot be checked in twice. This list is visible only to assigned volunteers and managers.</p>
+          <p className="caption muted" style={{ margin: 0 }}>Attendance updated {fmtStamp(lastCheck)}. Checked-in participants cannot be checked in twice; a mistaken check-in can be undone on the event day. This list is visible only to assigned volunteers and managers.</p>
         </div>
       </div>
     </div>

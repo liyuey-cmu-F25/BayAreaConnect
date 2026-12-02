@@ -36,7 +36,7 @@ export default function Activities() {
                 <div className="row" style={{ gap: 8 }}><TypeTag type={a.type} /><span className="tag">{scheduleSummary(a.schedule)}</span></div>
                 <h3>{a.title}</h3>
                 <p className="meta muted">{fmtRange(a.start, a.end)} · {siteById(state, a.siteId)?.name}</p>
-                <p className="meta muted">{a.capacity} places · {a.volunteerSlots} volunteer slots per date</p>
+                <p className="meta muted">{a.capacity} spots · {a.volunteerSlots} volunteer slots per date</p>
                 <p className="meta">{occ.length ? `Next: ${fmtDay(occ[0].date, now)} · ${occ.length} upcoming` : 'No upcoming dates'}</p>
                 <div className="actions one"><Link className="btn btn-outline" to={`/manage/activity/${a.id}`}>Manage dates<ArrowRight className="i" aria-hidden="true" /></Link></div>
               </article>

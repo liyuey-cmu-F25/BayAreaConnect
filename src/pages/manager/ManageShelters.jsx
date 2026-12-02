@@ -18,8 +18,20 @@ export default function ManageShelters() {
         </div>
         <Link className="btn btn-primary" to="/manage/shelter/new"><Plus className="i" aria-hidden="true" />Add a shelter</Link>
       </div>
-      {shelters.length ? (
-        <div className="tbl-box">
+      {shelters.length ? (<>
+        {/* Phones: stacked cards, nothing hidden off-screen (heuristic evaluation: Samiyah, severity 3) */}
+        <ul className="lg mobile-only" aria-label="Your shelters">
+          {shelters.map((s) => (
+            <li key={s.id} style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
+              <div className="top"><strong style={{ fontSize: 17 }}>{s.name}</strong><ShelterChip s={s} /></div>
+              <span className="muted caption">{s.street} · {s.city} · {s.serviceType}</span>
+              <span className="small">{s.availableBeds ?? '–'} of {s.totalBeds} beds · {s.intake.days} {fmtRange(s.intake.opens, s.intake.closes)}</span>
+              <Fresh ms={s.updatedAt} now={now} by={s.updatedBy} />
+              <Link className="btn btn-outline btn-sm" to={`/manage/shelter/${s.id}`} aria-label={`Edit ${s.name}`}>Edit</Link>
+            </li>
+          ))}
+        </ul>
+        <div className="tbl-box desktop-only">
           <table className="tbl">
             <thead><tr><th>Service</th><th>Type</th><th>Status</th><th>Hours</th><th>Last updated</th><th><span className="sr-only">Actions</span></th></tr></thead>
             <tbody>
@@ -30,13 +42,13 @@ export default function ManageShelters() {
                   <td><ShelterChip s={s} /><br /><span className="muted" style={{ fontSize: 14 }}>{s.availableBeds ?? '–'} of {s.totalBeds} beds</span></td>
                   <td>{s.intake.days}<br /><span className="muted" style={{ fontSize: 14 }}>{fmtRange(s.intake.opens, s.intake.closes)}</span></td>
                   <td><Fresh ms={s.updatedAt} now={now} /><br /><span className="muted" style={{ fontSize: 14 }}>by {s.updatedBy}</span></td>
-                  <td><Link to={`/manage/shelter/${s.id}`} style={{ fontSize: 14, fontWeight: 600 }}>Edit</Link></td>
+                  <td><Link to={`/manage/shelter/${s.id}`} style={{ fontSize: 14, fontWeight: 600 }} aria-label={`Edit ${s.name}`}>Edit</Link></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      ) : <Empty title="No shelters yet" actions={<Link className="btn btn-primary btn-sm" to="/manage/shelter/new">Add a shelter</Link>}>Add your first shelter so people can find it.</Empty>}
+      </>) : <Empty title="No shelters yet" actions={<Link className="btn btn-primary btn-sm" to="/manage/shelter/new">Add a shelter</Link>}>Add your first shelter so people can find it.</Empty>}
     </div>
   );
 }

@@ -25,6 +25,29 @@ export const SHELTER_STATUS = {
   closed: { label: 'Closed', cls: 'c-closed' },
 };
 export const INTAKE_DAYS = ['Every day', 'Weekdays', 'Weekends'];
+// "Who it serves" — structured so shelters can be filtered (heuristic evaluation: Jun, Kush).
+export const SHELTER_TAGS = ['Families', 'Women', 'Youth', 'Pets OK', 'Wheelchair access'];
+
+/** Status from a bed count (used by the quick update): 0 → Full, ≤20% (min 2) → Limited, else Open. */
+export function statusFromBeds(available, total, current) {
+  if (current === 'closed' && available === 0) return 'closed';
+  if (available === 0) return 'full';
+  if (available <= Math.max(2, Math.floor(total * 0.2))) return 'limited';
+  return 'open';
+}
+
+/** Quick bed update from the manager Overview (heuristic evaluation: Samiyah, Jun). */
+export function quickUpdateBeds(state, { shelterId, availableBeds, userId }, now = Date.now()) {
+  const s = state.shelters.find((x) => x.id === shelterId);
+  if (!s) return { ok: false, error: 'We couldn’t find this shelter.' };
+  const user = userById(state, userId);
+  if (!canManage(user, s.providerId)) return { ok: false, error: 'Only approved managers for this provider can update beds.' };
+  const n = Number(availableBeds);
+  if (!Number.isInteger(n) || n < 0) return { ok: false, error: 'Beds must be 0 or more.' };
+  if (n > s.totalBeds) return { ok: false, error: `Available beds can't be more than total beds (${s.totalBeds}).` };
+  const updated = { ...s, availableBeds: n, status: statusFromBeds(n, s.totalBeds, s.status), updatedAt: now, updatedBy: user.name };
+  return { ok: true, shelter: updated, state: { ...state, shelters: state.shelters.map((x) => (x.id === s.id ? updated : x)) } };
+}
 
 // Story F26SHS-STY-16 comment: "What does checking current staffing mean? What are the rules?"
 export const STAFFING_RULES = [
@@ -36,7 +59,8 @@ export const STAFFING_RULES = [
 // Story F26SHS-STY-13: registration rules
 export const REGISTRATION_RULES = [
   'Only a preferred name is needed. No ID, email or phone.',
-  'A place is reserved only while the event has space left.',
+  'A spot is reserved only while the event has space left.',
+  'Can’t go? Cancel your registration so someone else can have the spot.',
   'Ended and canceled events cannot be registered for.',
 ];
 
@@ -100,6 +124,7 @@ export function validateShelter(f) {
   if (!isTime(f.opens)) e.opens = 'Choose an opening time.';
   if (!isTime(f.closes)) e.closes = 'Choose a closing time.';
   if (isTime(f.opens) && isTime(f.closes) && f.opens === f.closes) e.closes = 'Closing time must be different from opening time.';
+  else if (isTime(f.opens) && isTime(f.closes) && f.closes < f.opens && !f.overnightOk) e.closes = 'Closing time is earlier than opening time, so intake would run overnight into the next day. Check AM/PM, or confirm overnight intake below.';
   if (!isInt(f.totalBeds)) e.totalBeds = 'Enter total beds as a whole number (0 or more).';
   else if (+f.totalBeds > 1000) e.totalBeds = 'Enter 1,000 beds or fewer.';
   const availBlank = clean(f.availableBeds) === '';
@@ -120,6 +145,7 @@ export const shelterToForm = (s) => ({
   phone: s?.phone || '', intakeDays: s?.intake?.days || 'Every day', opens: s?.intake?.opens || '08:00', closes: s?.intake?.closes || '20:00',
   totalBeds: s ? String(s.totalBeds) : '', availableBeds: s?.availableBeds == null ? '' : String(s.availableBeds),
   status: s?.status || 'open', notes: s?.notes || '', access: s?.access || '',
+  tags: s?.tags ? [...s.tags] : [], overnightOk: !!s && s.intake.closes < s.intake.opens,
 });
 
 /** Story STY-19 (update) and the new "Add a shelter" story (comment on STY-18). */
@@ -137,7 +163,7 @@ export function saveShelter(state, { shelterId, form, userId }, now = Date.now()
     serviceType: form.serviceType, name: clean(form.name), street: clean(form.street), city: place.city, zip: clean(form.zip),
     phone: formatPhone(form.phone), intake: { days: form.intakeDays, opens: form.opens, closes: form.closes },
     totalBeds: +form.totalBeds, availableBeds: clean(form.availableBeds) === '' ? null : +form.availableBeds,
-    status: form.status, notes: clean(form.notes), access: clean(form.access), updatedAt: now, updatedBy: user.name,
+    status: form.status, notes: clean(form.notes), access: clean(form.access), tags: (form.tags || []).filter((t) => SHELTER_TAGS.includes(t)), updatedAt: now, updatedBy: user.name,
   };
   if (existing && (existing.city !== record.city || existing.zip !== record.zip)) { record.lat = place.lat + 0.004; record.lng = place.lng - 0.004; }
   const shelters = existing ? state.shelters.map((s) => (s.id === existing.id ? record : s)) : [...state.shelters, record];
@@ -164,8 +190,8 @@ export function occView(state, occ, now = Date.now()) {
   if (canceled) avail = { cls: 'c-closed', label: 'Canceled', open: false };
   else if (past) avail = { cls: 'c-closed', label: 'Ended', open: false };
   else if (left === 0) avail = { cls: 'c-full', label: 'Full', open: false };
-  else if (left <= Math.max(2, Math.floor(occ.capacity * 0.2))) avail = { cls: 'c-limit', label: `${left} place${left === 1 ? '' : 's'} left`, open: true };
-  else avail = { cls: 'c-open', label: `${left} places left`, open: true };
+  else if (left <= Math.max(2, Math.floor(occ.capacity * 0.2))) avail = { cls: 'c-limit', label: `${left} spot${left === 1 ? '' : 's'} left`, open: true };
+  else avail = { cls: 'c-open', label: `${left} spots left`, open: true };
   return {
     ...occ, title: act.title, type: act.type, description: act.description, access: act.access, comment: act.comment,
     free: act.free !== false, providerId: act.providerId, providerName: providerName(state, act.providerId),
@@ -187,7 +213,7 @@ export function register(state, { occurrenceId, name, comment }, now = Date.now(
   const v = occView(state, occ, now);
   if (v.canceled) return { ok: false, reason: 'canceled', error: 'Registration was not completed. This event was canceled.' };
   if (v.past) return { ok: false, reason: 'past', error: 'Registration was not completed. This event has already ended.' };
-  if (v.left <= 0) return { ok: false, reason: 'full', error: `Registration was not completed. All ${occ.capacity} places are taken.` };
+  if (v.left <= 0) return { ok: false, reason: 'full', error: `Registration was not completed. All ${occ.capacity} spots are taken.` };
   const ref = `L-${state.nextRef}`;
   const reg = { id: uid('rg'), ref, occurrenceId, name: n, comment: clean(comment), createdAt: now, checkedInAt: null };
   return {
@@ -195,6 +221,22 @@ export function register(state, { occurrenceId, name, comment }, now = Date.now(
     state: { ...state, nextRef: state.nextRef + 1, registrations: [...state.registrations, reg], myRegs: [reg.id, ...state.myRegs] },
   };
 }
+
+/** Cancel a registration made on this device, freeing the spot (heuristic evaluation: severity 3). */
+export function cancelRegistration(state, { regId }, now = Date.now()) {
+  const reg = state.registrations.find((r) => r.id === regId);
+  if (!reg) return { ok: false, error: 'This registration was already canceled.' };
+  if (!state.myRegs.includes(regId)) return { ok: false, error: 'Only registrations made on this device can be canceled here. Ask staff at the event.' };
+  if (reg.checkedInAt) return { ok: false, error: 'You’re already checked in, so this registration can’t be canceled.' };
+  const occ = state.occurrences.find((o) => o.id === reg.occurrenceId);
+  if (occ && `${occ.date}T${occ.end}` <= nowStamp(now)) return { ok: false, error: 'This event has ended.' };
+  return {
+    ok: true, reg,
+    state: { ...state, registrations: state.registrations.filter((r) => r.id !== regId), myRegs: state.myRegs.filter((x) => x !== regId) },
+  };
+}
+
+export const myRegForOcc = (state, occurrenceId) => state.myRegs.map((id) => state.registrations.find((r) => r.id === id)).find((r) => r && r.occurrenceId === occurrenceId);
 
 export const duplicateName = (state, occurrenceId, name) =>
   state.registrations.find((r) => r.occurrenceId === occurrenceId && r.name.toLowerCase() === clean(name).toLowerCase());
@@ -281,6 +323,17 @@ export function checkIn(state, { regId, userId }, now = Date.now()) {
   if (reg.checkedInAt) return { ok: false, already: true, error: `${reg.name} is already checked in.` };
   const user = userById(state, userId);
   const updated = { ...reg, checkedInAt: now, checkedInBy: user.name };
+  return { ok: true, reg: updated, state: { ...state, registrations: state.registrations.map((r) => (r.id === regId ? updated : r)) } };
+}
+
+/** Undo a mistaken check-in on the event day (heuristic evaluation: Ivy). */
+export function undoCheckIn(state, { regId, userId }, now = Date.now()) {
+  const reg = state.registrations.find((r) => r.id === regId);
+  if (!reg || !reg.checkedInAt) return { ok: false, error: 'This person is not checked in.' };
+  if (!checkinAuthorized(state, reg.occurrenceId, userId)) return { ok: false, error: 'Only volunteers assigned to this event’s check-in can change check-ins.' };
+  const occ = state.occurrences.find((o) => o.id === reg.occurrenceId);
+  if (occ.date !== laParts(now).date) return { ok: false, error: 'Check-ins can only be changed on the day of the event.' };
+  const updated = { ...reg, checkedInAt: null, checkedInBy: null };
   return { ok: true, reg: updated, state: { ...state, registrations: state.registrations.map((r) => (r.id === regId ? updated : r)) } };
 }
 

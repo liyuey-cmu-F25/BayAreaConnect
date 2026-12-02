@@ -81,6 +81,10 @@ export default function ShiftDetail() {
                   ? <button type="button" className="btn btn-off btn-lg" disabled>{v.canceled ? 'Shift canceled' : v.started ? 'Sign-up closed' : 'Shift full'}</button>
                   : <button type="submit" className="btn btn-primary btn-lg"><CircleCheck className="i" aria-hidden="true" />Sign up</button>}
                 {v.left === 0 && !v.canceled && <Link to="/volunteer" className="btn btn-outline">See other shifts</Link>}
+                <ul className="hint" style={{ margin: 0, paddingLeft: 18 }} aria-label="Sign-up rules">
+                  <li>Confirmed only while an opening remains.</li>
+                  <li>You can't sign up twice or for overlapping shifts.</li>
+                </ul>
               </form>
             )}
           </div>

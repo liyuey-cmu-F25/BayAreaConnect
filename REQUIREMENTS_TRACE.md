@@ -73,5 +73,39 @@ Sources: Jama *Requirements* (F26SHS-SET-9, NFRs, TXT-28), Jama *Prototype* (Int
 - **Design principles.** Essential info first, freshness on everything, labeled actions ("Check availability & register", "Save & publish changes"), and optional comment fields everywhere.
 - **Patterns.** Navigation tabs (bottom bar plus Shelter/Events toggle), search filters, accordions, input feedback (inline errors plus summaries and confirmations) and structured format (time dropdowns, date pickers, number fields).
 
-## 6. Style guide conformance
+## 6. Heuristic evaluation fixes (Team Healthcare, 46 problems)
+
+**Severity 4 and 3 (all fixed)**
+
+| Problem | Evaluator(s) | Fix |
+|---|---|---|
+| Events locked to Today / 7 / 30 days (sev 4) | Michael | **Pick dates** adds a validated From–To range |
+| Can't cancel an event registration (sev 3) | Arthur, Michael, Jun, Kush | **Cancel registration** with a confirmation step, on the event page, the confirmation page and Saved. The spot is released (`cancelRegistration`) |
+| Can't cancel a shelter reservation (sev 3) | Ivy | Not applicable: shelters can't be reserved (STY-8, "viewing does not reserve a bed"). The cancellation she asked for is covered by cancelling event registrations |
+| No Help or FAQ (sev 3) | Arthur (also Jun, Samiyah sev 1) | **Help** page (navbar, account menu, footer): task answers, a status-label key, event types including Benefits, 911/211. Results link to "What do the labels mean?" |
+| Search errors not announced (sev 3) | Arthur | Error container has `role="alert"` / `aria-live="assertive"` |
+| "Use my location" takes too much space (sev 3) | Michael | Now a compact chip in one quick-pick row |
+| Manager table overflows on mobile; events empty until Search (sev 3) | Samiyah | Stacked cards on phones, table on wider screens. Events list all upcoming Bay Area events before a search |
+| "Discard unsaved changes" doesn't revert (sev 3) | Samiyah | Restores every field, is disabled when there are no edits, asks for confirmation and confirms beside the buttons. Verified in the browser |
+| Location lost switching Shelter ↔ Events (sev 3) | Jun | The last location is remembered and the results load automatically on the other tab |
+
+**Severity 2 and 1 (fixed where they made sense)**
+- **Naming:** "Shelters" used for the tab, toggle and headings. Manager screens say "activity" throughout. Editor labels match the public page ("Shelter name", "Provider notes"). The Shelter/Events toggle is kept, as the interaction framework specifies.
+- **"Spots"** instead of "places".
+- **A failed search clears old results.**
+- **"Remove from saved"** button, with "Saved on this device" as a note. Saved items can also be removed from the Saved page.
+- **Same button order on every shelter card**, with accessible names ("View details for …").
+- **Information shown once:** one freshness line per card (clock time plus "ago"), one merged notice, and no repeated bed counts. Plain sections replace one-line accordions. The bar is labeled "beds taken".
+- **Shelter filters:** Beds now, Intake today, Families, Women, Youth, Pets OK, Wheelchair access, plus "Clear all". Managers set "Who it serves".
+- **Recurring events grouped into one card,** with chips for the other dates.
+- **City and ZIP autocomplete.** Quick picks stay visible. Sort note made more visible. Results get an H2 heading.
+- **Role-aware intro text.** The role is always shown in the header. The same core tabs (Shelters · Events · Saved) appear for every public role. The parent tab stays highlighted on detail pages.
+- **Already registered on this device:** shows the registration instead of a blank form, with "Register another person".
+- **Undo a mistaken check-in;** withdrawal message with **Undo**.
+- **Manager form:** daily fields first, Listing and Intake collapsible (they open automatically on errors), overnight intake must be confirmed, and leaving with unsaved changes prompts first.
+- **Quick bed update** (− / + stepper and Publish, status set from the count) on the Overview, as in the style guide.
+- **Past activity dates** folded into a "Past and started dates" section. The date editor opens right under the selected date.
+- **Shift rules** shown above the shift list and beside Sign up.
+
+## 7. Style guide conformance
 Colors, type scale, buttons (pill, 56/48/44 px), status chips (filled, with icon and word), outlined tags, freshness dots, alerts that always state a next step, progress bars (amber at 80 %, numbers as text), list groups, cards (status → when → how to get there, actions at the bottom), cream public navbar and forest provider navbar, mobile bottom bar, segmented pill and underline tabs, striped table with a required "Last updated" column, arch thumbnail, Lucide icons with stroke 2, 3 px Ember focus ring with 4 px offset, 14 px minimum text and 44 px minimum touch targets.

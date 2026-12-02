@@ -5,7 +5,7 @@ import { Save, Lock } from 'lucide-react';
 import { useStore } from '../../lib/store.jsx';
 import { canManage, futureSiblings, occView, providerName, shiftView, siteById, updateOccurrence } from '../../lib/rules.js';
 import { fmtDate, fmtRange, fmtStamp, TIME_OPTIONS } from '../../lib/time.js';
-import { Alert, Chip, Empty, ErrorSummary, Seg, SelectField, TextArea, TextField, focusSoon } from '../../components/ui.jsx';
+import { Accordion, Alert, Chip, Empty, ErrorSummary, Seg, SelectField, TextArea, TextField, focusSoon } from '../../components/ui.jsx';
 import { TypeTag } from '../../components/icons.jsx';
 import { BackLink } from '../public/ShelterDetail.jsx';
 import { scheduleSummary } from './Activities.jsx';
@@ -47,6 +47,7 @@ export default function ActivityDetail() {
   const editable = selView && !selView.started;
   const siblings = sel ? futureSiblings(state, sel, now).length : 0;
 
+  const closeEditor = () => { const p = new URLSearchParams(params); p.delete('occ'); setParams(p, { replace: true }); };
   const select = (oid) => { const p = new URLSearchParams(params); p.set('occ', oid); p.delete('published'); p.delete('canceled'); setParams(p, { replace: true }); setFlash(null); setTimeout(() => focusSoon('edit-h'), 50); };
   const set = (k) => (v) => { setForm((f) => ({ ...f, [k]: v })); if (errors[k]) setErrors((e) => ({ ...e, [k]: undefined })); };
 
@@ -60,6 +61,47 @@ export default function ActivityDetail() {
     } else if (res.errors) { setErrors(res.errors); focusSoon('error-summary'); } else setFlash({ tone: 'error', title: res.error, text: '' });
   };
 
+  const upcoming = occs.filter((o) => !o.started);
+  const past = occs.filter((o) => o.started).reverse();
+  const editor = sel && form && editable ? (
+      <form className="card panel stack" onSubmit={save} noValidate>
+        <h2 className="t-h4" id="edit-h" tabIndex={-1}>Edit {fmtDate(sel.date, { year: false })} occurrence</h2>
+        {flash && <div id="edit-flash" tabIndex={-1}><Alert tone={flash.tone} title={flash.title}>{flash.text}</Alert></div>}
+        <ErrorSummary errors={errors} labels={LABELS} suffix="Nothing was changed." />
+        <Seg label="Apply changes to" value={scope} onChange={(v) => { setScope(v); setErrors({}); }} options={[{ value: 'this', label: 'This occurrence' }, { value: 'future', label: 'This and future' }]} />
+        <p className="hint">{scope === 'this' ? `Only ${fmtDate(sel.date, { year: false })} changes. Other dates stay the same.` : `Applies to ${siblings} date${siblings === 1 ? '' : 's'} from ${fmtDate(sel.date, { year: false })} on. Each keeps its own date.`} Assigned volunteers receive the schedule update.</p>
+        {scope === 'this' && <TextField label="Date" required type="date" value={form.date} onChange={set('date')} error={errors.date} />}
+        <div className="fgrid">
+          <SelectField label="Start time" required value={form.start} onChange={set('start')} options={TIME_OPTIONS} error={errors.start} />
+          <SelectField label="End time" required value={form.end} onChange={set('end')} options={TIME_OPTIONS} error={errors.end} />
+        </div>
+        <SelectField label="Location" required value={form.siteId} onChange={set('siteId')} options={sites.map((s) => ({ value: s.id, label: `${s.name} · ${s.street}` }))} error={errors.siteId} />
+        <div className="fgrid">
+          <TextField label="Participant capacity" required type="number" min={1} value={form.capacity} onChange={set('capacity')} error={errors.capacity} />
+          <TextField label="Volunteer slots" required type="number" min={0} value={form.volunteerSlots} onChange={set('volunteerSlots')} error={errors.volunteerSlots} />
+        </div>
+        <SelectField label="Status" required value={form.status} onChange={set('status')} options={[{ value: 'published', label: 'Published · open for registration' }, { value: 'canceled', label: 'Canceled · registration closed' }]} error={errors.status} />
+        <TextArea label="Comment" optional={form.status !== 'canceled'} required={form.status === 'canceled'} value={form.comment} onChange={set('comment')} error={errors.comment} hint={form.status === 'canceled' ? 'Required when canceling — shown to the public.' : 'For example: side entrance during kitchen repairs.'} />
+        <button type="submit" className="btn btn-primary btn-lg"><Save className="i" aria-hidden="true" />Save occurrence changes</button>
+        <button type="button" className="btn btn-ghost" onClick={closeEditor}>Close without saving</button>
+      </form>
+  ) : null;
+  const renderOcc = (o) => {
+    const sh = state.shifts.find((x) => x.occurrenceId === o.id); const sv = sh && shiftView(state, sh, now);
+    return (
+      <div key={o.id}>
+        <div className={`occ ${o.id === selId ? 'sel' : ''}`}>
+          <div className="top">
+            <strong>{fmtDate(o.date, { year: false })} · {fmtRange(o.start, o.end)}</strong>
+            {!o.started ? <button type="button" className="btn btn-outline btn-sm" aria-pressed={o.id === selId} aria-label={`Edit ${act.title} on ${fmtDate(o.date)}`} onClick={() => (o.id === selId ? closeEditor() : select(o.id))}>{o.id === selId ? 'Close' : 'Edit'}</button> : <span className="caption muted">Locked</span>}
+          </div>
+          <div>{occChip(o, sv)}</div>
+          <span className="caption muted">{sv ? `${sv.assignedCount} of ${sv.slots} volunteers staffed · ` : ''}{o.siteName}{o.siteId !== act.siteId ? ' (changed location)' : ''} · Updated {fmtStamp(o.updatedAt)}</span>
+        </div>
+        {o.id === selId && editor && <div style={{ padding: '0 12px 12px', background: '#f1f3ea' }}>{editor}</div>}
+      </div>
+    );
+  };
   return (
     <div className="stack-lg">
       <div>
@@ -75,61 +117,25 @@ export default function ActivityDetail() {
       <div className="card panel stack" style={{ gap: 6 }}>
         <div className="row" style={{ gap: 8 }}><TypeTag type={act.type} /><span className="tag">{scheduleSummary(act.schedule)}</span></div>
         <p className="small" style={{ margin: 0 }}>{fmtRange(act.start, act.end)} · {site?.name}, {site?.street}</p>
-        <p className="small muted" style={{ margin: 0 }}>{act.capacity} places · {act.volunteerSlots} volunteer slots per date (each date can be changed)</p>
+        <p className="small muted" style={{ margin: 0 }}>{act.capacity} spots · {act.volunteerSlots} volunteer slots per date (each date can be changed)</p>
         {act.access && <p className="small muted" style={{ margin: 0 }}>Access: {act.access}</p>}
       </div>
 
-      <div className="split">
-        <section className="stack" aria-labelledby="occ-h">
-          <h2 className="t-h4" id="occ-h">Dates</h2>
-          <p className="muted small" style={{ margin: 0 }}>Select an upcoming date to change it. Started and completed dates can't be changed.</p>
-          <div className="lg">
-            {occs.map((o) => {
-              const sh = state.shifts.find((s) => s.occurrenceId === o.id); const sv = sh && shiftView(state, sh, now);
-              return (
-                <div key={o.id} className={`occ ${o.id === selId ? 'sel' : ''}`}>
-                  <div className="top">
-                    <strong>{fmtDate(o.date, { year: false })} · {fmtRange(o.start, o.end)}</strong>
-                    {!o.started ? <button type="button" className="btn btn-outline btn-sm" aria-pressed={o.id === selId} onClick={() => select(o.id)}>{o.id === selId ? 'Editing' : 'Edit'}</button> : <span className="caption muted">Locked</span>}
-                  </div>
-                  <div>{occChip(o, sv)}</div>
-                  <span className="caption muted">{sv ? `${sv.assignedCount} of ${sv.slots} volunteers staffed · ` : ''}{o.siteName}{o.siteId !== act.siteId ? ' (changed location)' : ''} · Updated {fmtStamp(o.updatedAt)}</span>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        <section className="stack" aria-labelledby="edit-h">
-          {sel && form && editable ? (
-            <form className="card panel stack" onSubmit={save} noValidate>
-              <h2 className="t-h4" id="edit-h" tabIndex={-1}>Edit {fmtDate(sel.date, { year: false })} occurrence</h2>
-              {flash && <div id="edit-flash" tabIndex={-1}><Alert tone={flash.tone} title={flash.title}>{flash.text}</Alert></div>}
-              <ErrorSummary errors={errors} labels={LABELS} suffix="Nothing was changed." />
-              <Seg label="Apply changes to" value={scope} onChange={(v) => { setScope(v); setErrors({}); }} options={[{ value: 'this', label: 'This occurrence' }, { value: 'future', label: 'This and future' }]} />
-              <p className="hint">{scope === 'this' ? `Only ${fmtDate(sel.date, { year: false })} changes. Other dates stay the same.` : `Applies to ${siblings} date${siblings === 1 ? '' : 's'} from ${fmtDate(sel.date, { year: false })} on. Each keeps its own date.`} Assigned volunteers receive the schedule update.</p>
-              {scope === 'this' && <TextField label="Date" required type="date" value={form.date} onChange={set('date')} error={errors.date} />}
-              <div className="fgrid">
-                <SelectField label="Start time" required value={form.start} onChange={set('start')} options={TIME_OPTIONS} error={errors.start} />
-                <SelectField label="End time" required value={form.end} onChange={set('end')} options={TIME_OPTIONS} error={errors.end} />
-              </div>
-              <SelectField label="Location" required value={form.siteId} onChange={set('siteId')} options={sites.map((s) => ({ value: s.id, label: `${s.name} · ${s.street}` }))} error={errors.siteId} />
-              <div className="fgrid">
-                <TextField label="Participant capacity" required type="number" min={1} value={form.capacity} onChange={set('capacity')} error={errors.capacity} />
-                <TextField label="Volunteer slots" required type="number" min={0} value={form.volunteerSlots} onChange={set('volunteerSlots')} error={errors.volunteerSlots} />
-              </div>
-              <SelectField label="Status" required value={form.status} onChange={set('status')} options={[{ value: 'published', label: 'Published · open for registration' }, { value: 'canceled', label: 'Canceled · registration closed' }]} error={errors.status} />
-              <TextArea label="Comment" optional={form.status !== 'canceled'} required={form.status === 'canceled'} value={form.comment} onChange={set('comment')} error={errors.comment} hint={form.status === 'canceled' ? 'Required when canceling — shown to the public.' : 'For example: side entrance during kitchen repairs.'} />
-              <button type="submit" className="btn btn-primary btn-lg"><Save className="i" aria-hidden="true" />Save occurrence changes</button>
-              <button type="button" className="btn btn-ghost" onClick={() => { const p = new URLSearchParams(params); p.delete('occ'); setParams(p, { replace: true }); }}>Close without saving</button>
-            </form>
-          ) : sel && !editable ? (
-            <Alert tone="info" title="This date can't be changed.">It has already started or ended.</Alert>
-          ) : (
-            <div className="card panel" style={{ background: '#e9eddf', borderColor: '#e9eddf' }}><p className="small" style={{ margin: 0 }}>Choose <b>Edit</b> next to an upcoming date to change its time, location, capacity or status. Use <b>This occurrence</b> for a one-off exception.</p></div>
-          )}
-        </section>
-      </div>
+      {/* Upcoming dates first; past dates folded away; the editor opens right under the chosen date
+          (heuristic evaluation: Ivy, Samiyah). */}
+      <section className="stack narrow" aria-labelledby="occ-h">
+        <h2 className="t-h4" id="occ-h">Upcoming dates ({upcoming.length})</h2>
+        <p className="muted small" style={{ margin: 0 }}>Tap <b>Edit</b> to change one date's time, location, capacity or status. Use <b>This occurrence</b> for a one-off exception.</p>
+        <div className="lg">
+          {upcoming.map((o) => renderOcc(o))}
+          {!upcoming.length && <div className="occ">No upcoming dates.</div>}
+        </div>
+        {past.length > 0 && (
+          <Accordion title={`Past and started dates (${past.length})`}>
+            <div className="lg">{past.map((o) => renderOcc(o))}</div>
+          </Accordion>
+        )}
+      </section>
     </div>
   );
 }
