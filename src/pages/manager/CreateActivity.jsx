@@ -10,10 +10,12 @@ import { generateOccurrences, providerName, publishActivity, saveDraft, siteById
 import { DOW, addDays, fmtDate, fmtRange, laParts, TIME_OPTIONS } from '../../lib/time.js';
 import { Alert, Chip, ErrorSummary, Seg, SelectField, TextArea, TextField, focusSoon } from '../../components/ui.jsx';
 import { BackLink } from '../public/ShelterDetail.jsx';
+import { EventGallery } from '../../components/EventImages.jsx';
+import { parseImageUrls } from '../../lib/eventImages.js';
 
-const DLABELS = { title: 'Activity title', type: 'Activity type', siteId: 'Location', start: 'Start time', end: 'End time', capacity: 'Participant capacity', volunteerSlots: 'Volunteer slots', access: 'Access requirements', comment: 'Comment' };
+const DLABELS = { title: 'Activity title', type: 'Activity type', siteId: 'Location', start: 'Start time', end: 'End time', capacity: 'Participant capacity', volunteerSlots: 'Volunteer slots', access: 'Access requirements', comment: 'Comment', imageUrls: 'Event image links' };
 const SLABELS = { date: 'Date', repeats: 'Repeats', days: 'Days of the week', startDate: 'Start date', endDate: 'End date', schedule: 'Schedule' };
-const EMPTY = { title: '', type: '', siteId: '', start: '', end: '', capacity: '', volunteerSlots: '', access: '', comment: '' };
+const EMPTY = { title: '', type: '', siteId: '', start: '', end: '', capacity: '', volunteerSlots: '', access: '', comment: '', imageUrls: '' };
 
 export default function CreateActivity() {
   const { state, user, now, run, update } = useStore();
@@ -84,6 +86,7 @@ export default function CreateActivity() {
             </div>
             <TextArea label="Access requirements" optional value={d.access} onChange={setF('access')} error={errors.access} placeholder="Everyone welcome. Step-free entry." />
             <TextArea label="Comment" optional value={d.comment} onChange={setF('comment')} error={errors.comment} hint="Shown to the public as the event description." placeholder="Hot breakfast, coffee and fruit." />
+            <TextArea id="event-image-urls" label="Event image links" optional value={d.imageUrls} onChange={setF('imageUrls')} error={errors.imageUrls} hint="Up to 5 HTTPS image links, one per line. Add photos or flyers; the first image is the thumbnail. Leave blank to use a service illustration." placeholder="https://example.org/event-flyer.jpg" maxLength={10000} />
           </div>
           <button type="submit" className="btn btn-primary btn-lg">Continue to schedule<ArrowRight className="i" aria-hidden="true" /></button>
           <p className="hint" style={{ margin: 0, textAlign: 'center' }}>Nothing is published until you review the schedule.</p>
@@ -92,6 +95,7 @@ export default function CreateActivity() {
 
       {step === 2 && (
         <form className="stack-lg" onSubmit={publish} noValidate>
+          <EventGallery event={{ id: 'preview', title: d.title, type: d.type, images: parseImageUrls(d.imageUrls) }} />
           <div className="card panel stack" style={{ gap: 6 }}>
             <div className="top"><h2 className="t-h4">{d.title}</h2><button type="button" className="btn btn-ghost btn-sm" onClick={() => { setStep(1); setFlash(null); }}><Pencil className="i" aria-hidden="true" />Edit details</button></div>
             <p className="small" style={{ margin: 0 }}>{d.type} · {fmtRange(d.start, d.end)} · {site?.name}, {site?.street}</p>

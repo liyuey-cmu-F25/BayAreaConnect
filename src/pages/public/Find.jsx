@@ -11,6 +11,7 @@ import { fmtRange, fmtDay, fmtDate, laParts, addDays, dow } from '../../lib/time
 import { Alert, Chip, Empty, Fresh, Seg, ShelterChip } from '../../components/ui.jsx';
 import { TYPE_ICON, TypeTag } from '../../components/icons.jsx';
 import { scheduleSummary } from '../manager/Activities.jsx';
+import { EventThumbnail } from '../../components/EventImages.jsx';
 
 const RADIUS = 10;
 
@@ -60,6 +61,7 @@ export function ShelterCard({ s, dist, nearest, now, state, onRemove }) {
 export function EventCard({ o, now, dist, onRemove }) {
   return (
     <article className="card svc" aria-label={`${o.title}, ${fmtDay(o.date, now)}`}>
+      <EventThumbnail event={o} />
       <div className="top">
         <div className="row" style={{ gap: 8 }}><Chip cls={o.avail.cls}>{o.avail.label}</Chip><TypeTag type={o.type} /></div>
         <Fresh ms={o.updatedAt} now={now} />
@@ -81,6 +83,7 @@ function EventGroupCard({ occs, act, now, dist }) {
   const more = occs.slice(1, 7);
   return (
     <article className="card svc" aria-label={`${o.title}, next on ${fmtDay(o.date, now)}`}>
+      <EventThumbnail event={o} />
       <div className="top">
         <div className="row" style={{ gap: 8 }}><Chip cls={o.avail.cls}>{o.avail.label}</Chip><TypeTag type={o.type} /></div>
         <Fresh ms={o.updatedAt} now={now} />

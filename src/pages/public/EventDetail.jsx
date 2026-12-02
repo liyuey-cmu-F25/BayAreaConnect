@@ -10,6 +10,7 @@ import { directionsUrl } from '../../lib/geo.js';
 import { Accordion, Alert, Bar, Chip, Empty, Fresh, TextArea, TextField, focusSoon } from '../../components/ui.jsx';
 import { TypeTag } from '../../components/icons.jsx';
 import { BackLink, SaveButton, useSaved } from './ShelterDetail.jsx';
+import { EventGallery } from '../../components/EventImages.jsx';
 
 export function EventSummary({ o, now }) {
   return (
@@ -87,6 +88,7 @@ export default function EventDetail() {
       </div>
       <div className="split">
         <div className="stack">
+          <EventGallery key={o.id} event={o} />
           <EventSummary o={o} now={now} />
           <div className="card panel stack" style={{ gap: 12 }}>
             <p style={{ margin: 0 }}>{o.description}</p>

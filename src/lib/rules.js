@@ -3,6 +3,7 @@
 // Rules come from F26SHS-TXT-28 (Other Requirements) and the user-story review comments.
 import { laParts, addDays, dow, isDate, isTime, toMin, fmtDate, fmtRange, daysBetween, DOW } from './time.js';
 import { PLACES, milesBetween } from './geo.js';
+import { isImageUrl, parseImageUrls } from './eventImages.js';
 
 /* ------------------------------------------------------------------ constants */
 
@@ -196,7 +197,7 @@ export function occView(state, occ, now = Date.now()) {
   else if (left <= Math.max(2, Math.floor(occ.capacity * 0.2))) avail = { cls: 'c-limit', label: `${left} spot${left === 1 ? '' : 's'} left`, open: true };
   else avail = { cls: 'c-open', label: `${left} spots left`, open: true };
   return {
-    ...occ, title: act.title, type: act.type, description: act.description, access: act.access, comment: act.comment,
+    ...occ, title: act.title, type: act.type, description: act.description, access: act.access, comment: act.comment, images: act.images,
     free: act.free !== false, providerId: act.providerId, providerName: providerName(state, act.providerId),
     site, siteName: site.name, address: site.street ? `${site.street}, ${site.city}, CA ${site.zip}` : '', city: site.city, lat: site.lat, lng: site.lng,
     registered, checkedIn, expected: registered - checkedIn, left, past, started, canceled, avail,
@@ -376,6 +377,10 @@ export function validateActivity(d) {
   else if (+d.volunteerSlots > 50) e.volunteerSlots = 'Enter 50 or fewer.';
   if (clean(d.access).length > 200) e.access = 'Keep access requirements under 200 characters.';
   if (clean(d.comment).length > 300) e.comment = 'Keep the comment under 300 characters.';
+  const imageUrls = parseImageUrls(d.imageUrls);
+  if (d.imageUrls != null && typeof d.imageUrls !== 'string') e.imageUrls = 'Enter image links as text, one per line.';
+  else if (imageUrls.length > 5) e.imageUrls = 'Add up to 5 image links.';
+  else if (imageUrls.some((url) => !isImageUrl(url))) e.imageUrls = 'Use a full HTTPS image link on each line.';
   return e;
 }
 
@@ -433,6 +438,7 @@ export function publishActivity(state, { details, schedule, userId }, now = Date
     id: uid('ac'), providerId: user.providerId, title: clean(details.title), type: details.type, siteId: details.siteId,
     start: details.start, end: details.end, capacity: +details.capacity, volunteerSlots: +details.volunteerSlots,
     access: clean(details.access), comment: clean(details.comment), description: clean(details.comment) || SERVICE_TYPES.find((t) => t.id === details.type).blurb + '.',
+    images: parseImageUrls(details.imageUrls),
     free: true, schedule: { ...schedule }, createdBy: user.name, publishedAt: now,
     responsibilities: `Welcome guests, find their registration and check them in for ${clean(details.title)}. Help set up and tidy up.`,
   };
