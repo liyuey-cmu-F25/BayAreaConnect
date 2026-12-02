@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { buildSeed } from './seed.js';
 import { resolveLocation } from './geo.js';
-import { laParts, addDays } from './time.js';
+import { laParts, addDays, laToMs } from './time.js';
+const laToMsEnd = (o) => laToMs(o.date, o.end);
 import {
   register, signUp, checkIn, saveShelter, shelterToForm, validateActivity, validateSchedule, publishActivity,
   updateOccurrence, occView, shiftView, findShifts, generateOccurrences,
@@ -231,7 +232,10 @@ describe('Create / update / delete for shelters, events and shifts', () => {
     expect(r).toMatchObject({ ok: false, reason: 'registrations' });
   });
   it('deletes an event with its dates and shifts, notifying signed-up volunteers', () => {
-    const s0 = fresh();
+    const f = fresh();
+    const benefitDates = new Set(f.occurrences.filter((o) => o.activityId === 'ac-benefits').map((o) => o.id));
+    const s0 = { ...f, registrations: f.registrations.filter((r) => !benefitDates.has(r.occurrenceId)) }; // no one registered
+    expect(deleteActivity(f, { activityId: 'ac-benefits', userId: 'u-elena' }, NOW).ok).toBe(false); // registered → refused
     const occ = s0.occurrences.find((o) => o.activityId === 'ac-benefits' && o.date > today);
     const sh = s0.shifts.find((x) => x.occurrenceId === occ.id);
     const s = signUp(s0, { shiftId: sh.id, userId: 'u-maya' }, NOW).state;
@@ -263,9 +267,9 @@ describe('Create / update / delete for shelters, events and shifts', () => {
   });
 });
 
-describe('sample history for past event dates', () => {
+describe('sample participants on every sample event date', () => {
   it('every ended sample date has participants (most checked in) and volunteers', async () => {
-    const { buildSeed, withSampleHistory } = await import('./seed.js');
+    const { buildSeed, withSampleParticipants } = await import('./seed.js');
     const now = Date.now();
     const s = buildSeed(now);
     const ended = s.occurrences.filter((o) => o.status === 'published' && occView(s, o, now).past);
@@ -281,17 +285,50 @@ describe('sample history for past event dates', () => {
       expect(sv.assignedCount).toBeLessThanOrEqual(sv.slots);
     }
     expect(new Set(s.registrations.map((r) => r.ref)).size).toBe(s.registrations.length);
-    expect(withSampleHistory(s, now)).toBe(s); // running again changes nothing
+    expect(withSampleParticipants(s, now)).toBe(s); // running again changes nothing
   });
-  it('fills dates that end later, but never dates that already have data', async () => {
-    const { buildSeed, withSampleHistory } = await import('./seed.js');
+  it('never changes dates that have real registrations', async () => {
+    const { withSampleParticipants } = await import('./seed.js');
     const now = Date.now();
     const s = buildSeed(now);
-    const later = now + 3 * 24 * 3600000;
-    const nextUp = s.occurrences.find((o) => o.status === 'published' && !occView(s, o, now).started && occView(s, o, later).past && !s.registrations.some((r) => r.occurrenceId === o.id));
-    const withReal = s.occurrences.find((o) => s.registrations.some((r) => r.occurrenceId === o.id) && occView(s, o, later).past && !occView(s, o, now).past);
-    const n2 = withSampleHistory(s, later);
-    expect(n2.registrations.some((r) => r.occurrenceId === nextUp.id)).toBe(true);
-    if (withReal) expect(n2.registrations.filter((r) => r.occurrenceId === withReal.id).length).toBe(s.registrations.filter((r) => r.occurrenceId === withReal.id).length);
+    const o = s.occurrences.find((x) => x.status === 'published' && !occView(s, x, now).started && x.activityId === 'ac-closet');
+    const real = { ...s, registrations: [...s.registrations.filter((r) => r.occurrenceId !== o.id), { id: 'rg-real1', ref: 'L-9', occurrenceId: o.id, name: 'Real Person', comment: '', createdAt: now, checkedInAt: null }] };
+    const later = laToMsEnd(o) + 60000;
+    const n = withSampleParticipants(real, later);
+    expect(n.registrations.filter((r) => r.occurrenceId === o.id)).toEqual([real.registrations.at(-1)]);
+  });
+  it('every upcoming sample date has participants but still has open spots (except the one shown as full)', async () => {
+    const now = Date.now();
+    const s = buildSeed(now);
+    const up = s.occurrences.filter((o) => o.status === 'published' && !occView(s, o, now).started);
+    for (const o of up) {
+      const v = occView(s, o, now);
+      expect(v.registered).toBeGreaterThan(0);
+      expect(s.registrations.filter((r) => r.occurrenceId === o.id && r.id.startsWith('rg-u-') && r.checkedInAt).length).toBe(0);
+    }
+    expect(up.filter((o) => occView(s, o, now).left === 0).length).toBe(1);
+  });
+  it('when a filled upcoming date ends, most of its sample participants are checked in', async () => {
+    const { withSampleParticipants } = await import('./seed.js');
+    const now = Date.now();
+    const s = buildSeed(now);
+    const o = s.occurrences.find((x) => x.status === 'published' && !occView(s, x, now).started && s.registrations.some((r) => r.occurrenceId === x.id && r.id.startsWith('rg-u-')));
+    const after = withSampleParticipants(s, laToMsEnd(o) + 60000);
+    const v = occView(after, o, laToMsEnd(o) + 60000);
+    expect(v.registered).toBe(occView(s, o, now).registered);
+    expect(v.checkedIn).toBeGreaterThan(v.registered / 2);
+  });
+});
+
+describe('STY-6 rolling confirmation window', () => {
+  it('needs confirmation only after 7 days without an update, even across midnight', async () => {
+    const { isConfirmed, CONFIRM_WINDOW_DAYS } = await import('./rules.js');
+    const now = Date.now();
+    expect(CONFIRM_WINDOW_DAYS).toBe(7);
+    expect(isConfirmed({ updatedAt: now - 11 * 3600000 }, now)).toBe(true);
+    expect(isConfirmed({ updatedAt: now - 6.9 * 24 * 3600000 }, now)).toBe(true);
+    expect(isConfirmed({ updatedAt: now - 7.1 * 24 * 3600000 }, now)).toBe(false);
+    const s = buildSeed(now);
+    expect(s.shelters.filter((x) => !isConfirmed(x, now)).map((x) => x.id)).toEqual(['sh-sunny']);
   });
 });

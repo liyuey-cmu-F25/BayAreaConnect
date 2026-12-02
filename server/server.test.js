@@ -51,8 +51,10 @@ test('simultaneous registrations never exceed capacity', async () => {
   const t = tmp(); const s = await start(t.db);
   const { shared } = await s.state();
   const occ = shared.occurrences.find((o) => o.activityId === 'ac-closet' && o.date > today && o.status === 'published');
-  const results = await Promise.all(Array.from({ length: occ.capacity + 5 }, (_, i) => s.post('register', { occurrenceId: occ.id, name: `Person ${i}`, deviceId: `dev-${i}` })));
-  assert.equal(results.filter((r) => r.ok).length, occ.capacity);
+  const taken = shared.registrations.filter((r) => r.occurrenceId === occ.id).length; // sample participants
+  assert.ok(taken < occ.capacity);
+  const results = await Promise.all(Array.from({ length: occ.capacity - taken + 5 }, (_, i) => s.post('register', { occurrenceId: occ.id, name: `Person ${i}`, deviceId: `dev-${i}` })));
+  assert.equal(results.filter((r) => r.ok).length, occ.capacity - taken);
   assert.ok(results.filter((r) => !r.ok).every((r) => r.reason === 'full'));
   const after = await s.state();
   assert.equal(after.shared.registrations.filter((r) => r.occurrenceId === occ.id).length, occ.capacity);

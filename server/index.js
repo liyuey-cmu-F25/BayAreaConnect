@@ -17,7 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as rules from '../src/lib/rules.js';
 import { COLLECTIONS, sqliteStore, supabaseStore } from './stores.js';
-import { withSampleHistory } from '../src/lib/seed.js';
+import { withSampleParticipants } from '../src/lib/seed.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 for (const f of [path.join(ROOT, '.env'), path.join(ROOT, 'server', '.env')]) {
@@ -118,7 +118,7 @@ export async function createApp({ store, dbPath, log = console.log, adminKey = e
   // so real data is never changed). Runs at start-up and hourly, as a normal queued, broadcast change.
   async function fillHistory() {
     const now = Date.now();
-    const next = withSampleHistory(shared, now);
+    const next = withSampleParticipants(shared, now);
     if (next === shared) return;
     const saved = await store.commit(shared, next, now);
     shared = next;

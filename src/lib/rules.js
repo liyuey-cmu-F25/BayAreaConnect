@@ -86,10 +86,12 @@ export function formatPhone(v) {
 
 /* ------------------------------------------------------------------ shelters */
 
+/** STY-6 (team decision): shelter info needs confirmation when it hasn't been updated within a rolling window. */
+export const CONFIRM_WINDOW_DAYS = 7;
+export const isConfirmed = (s, now = Date.now()) => now - s.updatedAt <= CONFIRM_WINDOW_DAYS * 24 * 3600000;
+
 export function shelterView(state, s, now = Date.now()) {
-  const today = laParts(now).date;
-  const updatedToday = laParts(s.updatedAt).date === today;
-  return { ...s, providerName: providerName(state, s.providerId), confirmedToday: updatedToday };
+  return { ...s, providerName: providerName(state, s.providerId), confirmed: isConfirmed(s, now) };
 }
 
 export function closestWithSpace(state, shelter) {

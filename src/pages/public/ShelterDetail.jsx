@@ -3,7 +3,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { ChevronLeft, Phone, Navigation, Bookmark, Trash2 } from 'lucide-react';
 import { useStore } from '../../lib/store.jsx';
-import { shelterView, closestWithSpace } from '../../lib/rules.js';
+import { shelterView, closestWithSpace, CONFIRM_WINDOW_DAYS } from '../../lib/rules.js';
 import { fmtRange } from '../../lib/time.js';
 import { directionsUrl, fullAddress, telUrl } from '../../lib/geo.js';
 import { Alert, Bar, Empty, Fresh, ShelterChip } from '../../components/ui.jsx';
@@ -84,8 +84,8 @@ export default function ShelterDetail() {
           </div>
           <SaveButton saved={saved} toggle={toggleSaved} name={s.name} />
 
-          {!s.confirmedToday && (
-            <Alert tone="warn" title="Confirmation needed: not updated today.">Beds and hours may have changed since the last update. Call before you travel.</Alert>
+          {!s.confirmed && (
+            <Alert tone="warn" title={`Confirmation needed: not updated in the last ${CONFIRM_WINDOW_DAYS} days.`}>Beds and hours may have changed since the last update. Call before you travel.</Alert>
           )}
           {offline && <Alert tone="warn" title="You're offline.">This page may show saved information. Call to confirm.</Alert>}
           {alt && (

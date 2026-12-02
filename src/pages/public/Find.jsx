@@ -6,7 +6,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { MapPin, Clock, BedDouble, Phone, LocateFixed, Search as SearchIcon, ArrowRight, TriangleAlert, CalendarDays, Users, X, CircleHelp, Trash2 } from 'lucide-react';
 import { useStore } from '../../lib/store.jsx';
 import { resolveLocation, milesBetween, nearestPlace, telUrl, PLACES } from '../../lib/geo.js';
-import { shelterView, closestWithSpace, occView, SERVICE_TYPES, SHELTER_TAGS, validateShiftFilters } from '../../lib/rules.js';
+import { shelterView, closestWithSpace, occView, CONFIRM_WINDOW_DAYS, SERVICE_TYPES, SHELTER_TAGS, validateShiftFilters } from '../../lib/rules.js';
 import { fmtRange, fmtDay, fmtDate, laParts, addDays, dow } from '../../lib/time.js';
 import { Alert, Chip, Empty, Fresh, Seg, ShelterChip } from '../../components/ui.jsx';
 import { TYPE_ICON, TypeTag } from '../../components/icons.jsx';
@@ -26,7 +26,7 @@ const hasIntakeToday = (s, now) => !intakeToday(s, now).startsWith('No');
 export function ShelterCard({ s, dist, nearest, now, state, onRemove }) {
   const v = shelterView(state, s, now);
   const alt = s.status === 'full' ? closestWithSpace(state, s) : null;
-  const unconfirmed = !v.confirmedToday;
+  const unconfirmed = !v.confirmed;
   return (
     <article className="card svc" aria-label={s.name}>
       <div className="top">
@@ -39,7 +39,7 @@ export function ShelterCard({ s, dist, nearest, now, state, onRemove }) {
       <p className="meta muted"><Clock className="i" aria-hidden="true" />{intakeToday(s, now)}</p>
       {s.tags?.length > 0 && <div className="row" style={{ gap: 6, marginTop: 10 }}>{s.tags.map((t) => <span key={t} className="tag">{t}</span>)}</div>}
       {unconfirmed && (
-        <p className="err" style={{ color: '#7a4f00', marginTop: 10 }}><TriangleAlert className="i" aria-hidden="true" style={{ marginTop: 2 }} />Confirmation needed: not updated today. Call before traveling.</p>
+        <p className="err" style={{ color: '#7a4f00', marginTop: 10 }}><TriangleAlert className="i" aria-hidden="true" style={{ marginTop: 2 }} />Confirmation needed: not updated in the last {CONFIRM_WINDOW_DAYS} days. Call before traveling.</p>
       )}
       {alt && (
         <div className="next">

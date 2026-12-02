@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { TriangleAlert, Phone } from 'lucide-react';
 import { Accordion, Alert, Chip } from '../components/ui.jsx';
-import { SERVICE_TYPES, STAFFING_RULES, REGISTRATION_RULES } from '../lib/rules.js';
+import { SERVICE_TYPES, STAFFING_RULES, REGISTRATION_RULES, CONFIRM_WINDOW_DAYS } from '../lib/rules.js';
 
 export default function Help() {
   const [params] = useSearchParams();
@@ -48,7 +48,7 @@ export default function Help() {
           <li><Chip cls="c-limit">Limited</Chip><span style={{ flex: 1 }}>Only a few beds or spots left. Call before you go.</span></li>
           <li><Chip cls="c-full">Full</Chip><span style={{ flex: 1 }}>No beds or spots left. We show the closest place with space.</span></li>
           <li><Chip cls="c-closed">Closed</Chip><span style={{ flex: 1 }}>Not taking people today, or the event has ended or was canceled.</span></li>
-          <li><span className="fresh" style={{ color: '#7a4f00', fontWeight: 600 }}><TriangleAlert className="i" aria-hidden="true" />Confirmation needed</span><span style={{ flex: 1 }}>The shelter has not updated its information today. Call first.</span></li>
+          <li><span className="fresh" style={{ color: '#7a4f00', fontWeight: 600 }}><TriangleAlert className="i" aria-hidden="true" />Confirmation needed</span><span style={{ flex: 1 }}>The shelter has not updated its information in the last {CONFIRM_WINDOW_DAYS} days. Call first.</span></li>
           <li><span className="fresh"><span className="dot" style={{ background: '#2f6b45' }} />Updated</span><span style={{ flex: 1 }}>Green dot: updated in the last 6 hours. Amber dot: 6–24 hours ago. <b>Stale</b>: more than a day old.</span></li>
           <li><span className="tag">Call for today's count</span><span style={{ flex: 1 }}>The shelter has not posted today's number of free beds.</span></li>
         </ul>

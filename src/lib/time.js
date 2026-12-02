@@ -80,8 +80,7 @@ export function relAgo(ms, now = Date.now()) {
 export function freshness(ms, now = Date.now()) {
   const hrs = (now - ms) / 3600000;
   const level = hrs < 6 ? 'fresh' : hrs <= 24 ? 'aging' : 'stale';
-  const confirmedToday = todayLA(ms) === todayLA(now);
-  return { level, confirmedToday, ago: relAgo(ms, now), stamp: fmtStamp(ms) };
+  return { level, ago: relAgo(ms, now), stamp: fmtStamp(ms) };
 }
 
 export const toMin = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };

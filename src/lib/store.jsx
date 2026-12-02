@@ -4,7 +4,7 @@
 //   update in real time over Server-Sent Events. Only device-specific things (who is signed in, saved items,
 //   my registrations, drafts, last search) stay in localStorage.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { buildSeed, SEED_VERSION, withSampleHistory } from './seed.js';
+import { buildSeed, SEED_VERSION, withSampleParticipants } from './seed.js';
 import * as rules from './rules.js';
 
 const KEY = 'bat-state-v1';
@@ -43,7 +43,7 @@ function deviceId() {
 function loadInitial() {
   if (!SERVER_MODE) {
     const s = readJSON(KEY);
-    return s && s.version === SEED_VERSION ? withSampleHistory(s) : buildSeed();
+    return s && s.version === SEED_VERSION ? withSampleParticipants(s) : buildSeed();
   }
   // Server mode: start from the last copy we saw (works offline) or sample data until the server answers.
   const local = { ...LOCAL_DEFAULT, ...(readJSON(LOCAL_KEY) || {}) };

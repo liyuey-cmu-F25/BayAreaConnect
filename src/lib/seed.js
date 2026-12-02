@@ -37,7 +37,7 @@ export function buildSeed(now = Date.now()) {
     sh({ id: 'sh-berkeley', providerId: 'p-eastbay', name: 'Berkeley Hope Center', street: '2140 Shattuck Ave', city: 'Berkeley', zip: '94704', lat: 37.8700, lng: -122.2680, phone: '(510) 555-0133', intake: { days: 'Every day', opens: '18:00', closes: '07:00' }, totalBeds: 50, availableBeds: 12, status: 'open', updatedAt: todayAgo(75), updatedBy: 'Night staff', access: 'Adults 18+. Wheelchair accessible.', notes: 'Lockers available.' }),
     sh({ id: 'sh-mission', providerId: 'p-sf', name: 'Mission Street Shelter', street: '1001 Mission St', city: 'San Francisco', zip: '94103', lat: 37.7800, lng: -122.4100, phone: '(415) 555-0188', intake: { days: 'Every day', opens: '16:00', closes: '23:00' }, totalBeds: 60, availableBeds: 2, status: 'limited', updatedAt: todayAgo(25), updatedBy: 'Intake desk', access: 'Adults 18+. Se habla español.', notes: '' }),
     sh({ id: 'sh-riverside', providerId: 'p-southbay', serviceType: 'Family shelter', name: 'Riverside Family Shelter', street: '245 River St', city: 'San Jose', zip: '95110', lat: 37.3400, lng: -121.8950, phone: '(408) 555-0142', intake: { days: 'Every day', opens: '18:00', closes: '22:00' }, totalBeds: 40, availableBeds: 8, status: 'open', updatedAt: todayAgo(12), updatedBy: 'Sam Okafor', access: 'Families with children. Pets OK.', notes: 'Family rooms available.' }),
-    sh({ id: 'sh-sunny', providerId: 'p-southbay', name: 'Sunnyvale Safe Harbor', street: '420 S Mathilda Ave', city: 'Sunnyvale', zip: '94086', lat: 37.3720, lng: -122.0300, phone: '(408) 555-0101', intake: { days: 'Weekends', opens: '18:00', closes: '21:00' }, totalBeds: 20, availableBeds: null, status: 'closed', updatedAt: now - 52 * H, updatedBy: 'Volunteer lead', access: '', notes: 'Weekend-only site.' }),
+    sh({ id: 'sh-sunny', providerId: 'p-southbay', name: 'Sunnyvale Safe Harbor', street: '420 S Mathilda Ave', city: 'Sunnyvale', zip: '94086', lat: 37.3720, lng: -122.0300, phone: '(408) 555-0101', intake: { days: 'Weekends', opens: '18:00', closes: '21:00' }, totalBeds: 20, availableBeds: null, status: 'closed', updatedAt: now - 8 * 24 * H, updatedBy: 'Volunteer lead', access: '', notes: 'Weekend-only site.' }),
     sh({ id: 'sh-fremont', providerId: 'p-southbay', serviceType: 'Family shelter', name: 'Fremont Family Haven', street: '39155 Liberty St', city: 'Fremont', zip: '94538', lat: 37.5500, lng: -121.9800, phone: '(510) 555-0155', intake: { days: 'Every day', opens: '15:00', closes: '20:00' }, totalBeds: 20, availableBeds: 5, status: 'open', updatedAt: todayAgo(180), updatedBy: 'Front desk', access: 'Families only.', notes: '' }),
   ];
 
@@ -140,46 +140,71 @@ export function buildSeed(now = Date.now()) {
     assignments, registrations, notices, nextRef: 1043 + Math.max(0, ref - 1043), myRegs: [], saved: { shelters: [], events: [] },
     drafts: {}, lastSearch: null,
   };
-  return withSampleHistory(base, now);
+  return withSampleParticipants(base, now);
 }
 
-/* ---------- Sample history for past event dates ----------
- * Sample activities' dates that have already ended get realistic attendance: registrations (most checked in)
- * and volunteers on the check-in shift. Only dates with NO registrations and NO volunteers are filled, so real
- * data is never touched, and running it again changes nothing (ids are derived from the date's id).
- * The backend runs this at start-up and every hour, so dates that end later also get history. */
+/* ---------- Sample participants for every sample event date ----------
+ * • Upcoming dates with no registrations get some (25–70 % of capacity, so spots stay open), not checked in.
+ * • Ended dates: no registrations → registrations, most checked in; only sample upcoming registrations and none
+ *   checked in → most of them are checked in (attendance). A check-in shift with no volunteers gets volunteers.
+ * Real registrations are never changed, and running it again changes nothing (ids come from the date's id).
+ * The backend runs this at start-up and every hour, so dates that end later also get attendance. */
 export const SAMPLE_ACTIVITY_IDS = ['ac-lunch', 'ac-hhdinner', 'ac-breakfast', 'ac-closet', 'ac-benefits', 'ac-laundry', 'ac-showers', 'ac-dinner'];
 const GUESTS = ['Alex R.', 'Bea M.', 'Carlos D.', 'Dee W.', 'Eli K.', 'Fatima S.', 'Gus P.', 'Hana L.', 'Ivan T.', 'Jamie T.', 'Kim O.', 'Luis F.', 'Marcus J.', 'Nora B.', 'Omar H.', 'Pat Q.', 'Rosa V.', 'Sid G.', 'Tasha C.', 'Uma R.', 'Victor A.', 'Wen L.', 'Xavier P.', 'Yara N.', 'Zane K.', 'Ana G.', 'Ben S.', 'Cleo F.', 'Dmitri V.', 'Esme H.', 'Femi O.', 'Grace Y.', 'Hector M.', 'Isla D.', 'Jae P.', 'Kofi A.', 'Lena W.', 'Malik T.', 'Nia B.', 'Oscar E.'];
+const FIRSTS = ['Ada', 'Bo', 'Cy', 'Dani', 'Ezra', 'Flo', 'Gil', 'Hal', 'Ines', 'Jo', 'Kai', 'Lou', 'Mo', 'Ned', 'Ola', 'Pia', 'Quinn', 'Ray', 'Sol', 'Tess', 'Ugo', 'Val', 'Wes', 'Xia', 'Yuri', 'Zoe', 'Abe', 'Bree', 'Cal', 'Dot'];
 const VOLUNTEERS = ['u-maya', 'u-v2', 'u-v3', 'u-v4'];
 const hash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i += 1) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 
-export function withSampleHistory(state, now = Date.now()) {
+export function withSampleParticipants(state, now = Date.now()) {
   const { stamp: ns, date: today } = laParts(now);
   const sample = new Set(SAMPLE_ACTIVITY_IDS);
   const regCount = new Map(); state.registrations.forEach((r) => regCount.set(r.occurrenceId, (regCount.get(r.occurrenceId) || 0) + 1));
   const asgCount = new Map(); state.assignments.forEach((a) => asgCount.set(a.shiftId, (asgCount.get(a.shiftId) || 0) + 1));
   const userName = (id) => state.users.find((u) => u.id === id)?.name || 'Staff';
   const regs = []; const asgs = []; let nextRef = state.nextRef;
+  const updated = new Map(); // registration id → checked-in copy
   for (const o of state.occurrences) {
-    if (!sample.has(o.activityId) || o.status !== 'published' || `${o.date}T${o.end}` > ns) continue;
-    const shift = state.shifts.find((s) => s.occurrenceId === o.id);
-    if (regCount.get(o.id) || (shift && asgCount.get(shift.id))) continue;
+    if (!sample.has(o.activityId) || o.status !== 'published') continue;
     const h = hash(o.id);
     const start = laToMs(o.date, o.start);
+    const shift = state.shifts.find((s) => s.occurrenceId === o.id);
+    if (`${o.date}T${o.start}` > ns) { // upcoming
+      if (regCount.get(o.id)) continue;
+      const n = Math.max(1, Math.round(o.capacity * (0.25 + ((h >>> 4) % 46) / 100)));
+      const used = new Set();
+      for (let i = 0; i < n; i += 1) {
+        let k = h + i * 11; let name;
+        do { name = `${FIRSTS[k % FIRSTS.length]} ${String.fromCharCode(65 + ((k >>> 5) % 26))}.`; k += 1; } while (used.has(name));
+        used.add(name);
+        regs.push({ id: `rg-u-${o.id.slice(3)}-${i}`, ref: `L-${nextRef++}`, occurrenceId: o.id, name, comment: '', createdAt: Math.min(now, start) - (2 + ((h + i) % 90)) * H, checkedInAt: null, checkedInBy: null });
+      }
+      continue;
+    }
+    if (`${o.date}T${o.end}` > ns) continue; // in progress: leave it to the volunteers
+    const own = state.registrations.filter((r) => r.occurrenceId === o.id);
+    const needVols = shift && !asgCount.get(shift.id);
+    const needRegs = own.length === 0;
+    const needAttendance = own.length > 0 && own.every((r) => r.id.startsWith('rg-u-') && !r.checkedInAt);
+    if (!needVols && !needRegs && !needAttendance) continue;
     // Volunteers: all slots filled on most days, one short on some (max 4 sample volunteers)
     // (Maya, the demo volunteer, isn't put on today's ended dates so her check-in list stays focused.)
     const pool = o.date === today ? VOLUNTEERS.filter((u) => u !== 'u-maya') : VOLUNTEERS;
     const wantVol = Math.min(pool.length, Math.max(1, o.volunteerSlots - (h % 4 === 0 ? 1 : 0)));
     const vols = [];
-    if (shift) for (let j = 0; j < wantVol; j += 1) {
+    if (needVols) for (let j = 0; j < wantVol; j += 1) {
       const userId = pool[(h + j) % pool.length];
       vols.push(userId);
       asgs.push({ id: `as-h-${o.id.slice(3)}-${j}`, shiftId: shift.id, userId, note: '', createdAt: start - (3 + (h % 4)) * 24 * H });
     }
+    const checker = vols.length ? userName(vols[0]) : (shift && userName(state.assignments.find((a) => a.shiftId === shift.id)?.userId)) || 'Staff';
+    if (needAttendance) { // the upcoming sample registrations now become attendance
+      const attendedN = Math.round(own.length * (0.7 + ((h >>> 9) % 26) / 100));
+      own.forEach((r, i) => { if (i < attendedN) updated.set(r.id, { ...r, checkedInAt: start + ((i * 3 + (h % 7)) % 50) * M, checkedInBy: checker }); });
+    }
+    if (!needRegs) continue;
     // Participants: 55–95 % of capacity registered, 70–95 % of them attended
     const registered = Math.max(1, Math.round(o.capacity * (0.55 + ((h >>> 3) % 41) / 100)));
     const attended = Math.round(registered * (0.7 + ((h >>> 9) % 26) / 100));
-    const checker = vols.length ? userName(vols[0]) : 'Staff';
     for (let i = 0; i < registered; i += 1) {
       const name = GUESTS[(h + i * 7) % GUESTS.length];
       const checked = i < attended;
@@ -189,6 +214,7 @@ export function withSampleHistory(state, now = Date.now()) {
       });
     }
   }
-  if (!regs.length && !asgs.length) return state;
-  return { ...state, registrations: [...state.registrations, ...regs], assignments: [...state.assignments, ...asgs], nextRef };
+  if (!regs.length && !asgs.length && !updated.size) return state;
+  const kept = updated.size ? state.registrations.map((r) => updated.get(r.id) || r) : state.registrations;
+  return { ...state, registrations: [...kept, ...regs], assignments: [...state.assignments, ...asgs], nextRef };
 }
