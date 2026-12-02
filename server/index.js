@@ -17,6 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as rules from '../src/lib/rules.js';
 import { COLLECTIONS, sqliteStore, supabaseStore } from './stores.js';
+import { withSampleHistory } from '../src/lib/seed.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 for (const f of [path.join(ROOT, '.env'), path.join(ROOT, 'server', '.env')]) {
@@ -113,6 +114,32 @@ export async function createApp({ store, dbPath, log = console.log, adminKey = e
     return p;
   };
 
+  // Sample history: sample events' dates that have ended get attendance and volunteers (only dates with none,
+  // so real data is never changed). Runs at start-up and hourly, as a normal queued, broadcast change.
+  async function fillHistory() {
+    const now = Date.now();
+    const next = withSampleHistory(shared, now);
+    if (next === shared) return;
+    const saved = await store.commit(shared, next, now);
+    shared = next;
+    if (saved.version) {
+      version = saved.version;
+      broadcast('patch', { version, nextRef: shared.nextRef, changes: publicChanges(saved.changes), action: 'sampleHistory' });
+    }
+    log(`[history] filled ${saved.changes.length} past attendance records`);
+  }
+  const maintain = () => {
+    const p = queue.then(fillHistory).catch((e) => log('[history error]', e.message));
+    queue = p;
+    return p;
+  };
+  let timer = null;
+  if (env.SAMPLE_HISTORY !== 'false') {
+    await maintain();
+    timer = setInterval(maintain, 3600000);
+    timer.unref?.();
+  }
+
   const reset = () => {
     const p = queue.then(async () => { await store.seed(); ({ shared, version } = await store.load()); broadcast('reset', { version }); });
     queue = p.catch(() => {});
@@ -180,7 +207,7 @@ export async function createApp({ store, dbPath, log = console.log, adminKey = e
     server, apply, reset, store,
     get version() { return version; },
     get shared() { return shared; },
-    close: () => new Promise((r) => { for (const c of clients) c.end(); server.close(async () => { await store.close(); r(); }); }),
+    close: () => new Promise((r) => { if (timer) clearInterval(timer); for (const c of clients) c.end(); server.close(async () => { await store.close(); r(); }); }),
   };
 }
 

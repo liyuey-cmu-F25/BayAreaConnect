@@ -262,3 +262,36 @@ describe('Create / update / delete for shelters, events and shifts', () => {
     expect(deleteShift(s, { shiftId: sh.id, userId: 'u-elena' }).ok).toBe(false);
   });
 });
+
+describe('sample history for past event dates', () => {
+  it('every ended sample date has participants (most checked in) and volunteers', async () => {
+    const { buildSeed, withSampleHistory } = await import('./seed.js');
+    const now = Date.now();
+    const s = buildSeed(now);
+    const ended = s.occurrences.filter((o) => o.status === 'published' && occView(s, o, now).past);
+    expect(ended.length).toBeGreaterThan(10);
+    for (const o of ended) {
+      const v = occView(s, o, now);
+      expect(v.registered).toBeGreaterThan(0);
+      expect(v.registered).toBeLessThanOrEqual(o.capacity);
+      expect(v.checkedIn).toBeGreaterThan(0);
+      const sh = s.shifts.find((x) => x.occurrenceId === o.id);
+      const sv = shiftView(s, sh, now);
+      expect(sv.assignedCount).toBeGreaterThan(0);
+      expect(sv.assignedCount).toBeLessThanOrEqual(sv.slots);
+    }
+    expect(new Set(s.registrations.map((r) => r.ref)).size).toBe(s.registrations.length);
+    expect(withSampleHistory(s, now)).toBe(s); // running again changes nothing
+  });
+  it('fills dates that end later, but never dates that already have data', async () => {
+    const { buildSeed, withSampleHistory } = await import('./seed.js');
+    const now = Date.now();
+    const s = buildSeed(now);
+    const later = now + 3 * 24 * 3600000;
+    const nextUp = s.occurrences.find((o) => o.status === 'published' && !occView(s, o, now).started && occView(s, o, later).past && !s.registrations.some((r) => r.occurrenceId === o.id));
+    const withReal = s.occurrences.find((o) => s.registrations.some((r) => r.occurrenceId === o.id) && occView(s, o, later).past && !occView(s, o, now).past);
+    const n2 = withSampleHistory(s, later);
+    expect(n2.registrations.some((r) => r.occurrenceId === nextUp.id)).toBe(true);
+    if (withReal) expect(n2.registrations.filter((r) => r.occurrenceId === withReal.id).length).toBe(s.registrations.filter((r) => r.occurrenceId === withReal.id).length);
+  });
+});

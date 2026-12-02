@@ -1,9 +1,9 @@
 // Demo data (hard-coded, see README "Limitations"). Every date is relative to *today* in
 // America/Los_Angeles so freshness labels, upcoming events and check-in always work.
-import { laParts, addDays, dow } from './time.js';
+import { laParts, addDays, dow, laToMs } from './time.js';
 
 const H = 3600000, M = 60000;
-export const SEED_VERSION = 10;
+export const SEED_VERSION = 11;
 
 export function buildSeed(now = Date.now()) {
   const today = laParts(now).date;
@@ -135,9 +135,60 @@ export function buildSeed(now = Date.now()) {
     by: 'Elena Ruiz', createdAt: todayAgo(150), read: false,
   }];
 
-  return {
+  const base = {
     version: SEED_VERSION, session: { userId: null }, users, providers, shelters, sites, activities, occurrences, shifts,
     assignments, registrations, notices, nextRef: 1043 + Math.max(0, ref - 1043), myRegs: [], saved: { shelters: [], events: [] },
     drafts: {}, lastSearch: null,
   };
+  return withSampleHistory(base, now);
+}
+
+/* ---------- Sample history for past event dates ----------
+ * Sample activities' dates that have already ended get realistic attendance: registrations (most checked in)
+ * and volunteers on the check-in shift. Only dates with NO registrations and NO volunteers are filled, so real
+ * data is never touched, and running it again changes nothing (ids are derived from the date's id).
+ * The backend runs this at start-up and every hour, so dates that end later also get history. */
+export const SAMPLE_ACTIVITY_IDS = ['ac-lunch', 'ac-hhdinner', 'ac-breakfast', 'ac-closet', 'ac-benefits', 'ac-laundry', 'ac-showers', 'ac-dinner'];
+const GUESTS = ['Alex R.', 'Bea M.', 'Carlos D.', 'Dee W.', 'Eli K.', 'Fatima S.', 'Gus P.', 'Hana L.', 'Ivan T.', 'Jamie T.', 'Kim O.', 'Luis F.', 'Marcus J.', 'Nora B.', 'Omar H.', 'Pat Q.', 'Rosa V.', 'Sid G.', 'Tasha C.', 'Uma R.', 'Victor A.', 'Wen L.', 'Xavier P.', 'Yara N.', 'Zane K.', 'Ana G.', 'Ben S.', 'Cleo F.', 'Dmitri V.', 'Esme H.', 'Femi O.', 'Grace Y.', 'Hector M.', 'Isla D.', 'Jae P.', 'Kofi A.', 'Lena W.', 'Malik T.', 'Nia B.', 'Oscar E.'];
+const VOLUNTEERS = ['u-maya', 'u-v2', 'u-v3', 'u-v4'];
+const hash = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i += 1) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+
+export function withSampleHistory(state, now = Date.now()) {
+  const { stamp: ns, date: today } = laParts(now);
+  const sample = new Set(SAMPLE_ACTIVITY_IDS);
+  const regCount = new Map(); state.registrations.forEach((r) => regCount.set(r.occurrenceId, (regCount.get(r.occurrenceId) || 0) + 1));
+  const asgCount = new Map(); state.assignments.forEach((a) => asgCount.set(a.shiftId, (asgCount.get(a.shiftId) || 0) + 1));
+  const userName = (id) => state.users.find((u) => u.id === id)?.name || 'Staff';
+  const regs = []; const asgs = []; let nextRef = state.nextRef;
+  for (const o of state.occurrences) {
+    if (!sample.has(o.activityId) || o.status !== 'published' || `${o.date}T${o.end}` > ns) continue;
+    const shift = state.shifts.find((s) => s.occurrenceId === o.id);
+    if (regCount.get(o.id) || (shift && asgCount.get(shift.id))) continue;
+    const h = hash(o.id);
+    const start = laToMs(o.date, o.start);
+    // Volunteers: all slots filled on most days, one short on some (max 4 sample volunteers)
+    // (Maya, the demo volunteer, isn't put on today's ended dates so her check-in list stays focused.)
+    const pool = o.date === today ? VOLUNTEERS.filter((u) => u !== 'u-maya') : VOLUNTEERS;
+    const wantVol = Math.min(pool.length, Math.max(1, o.volunteerSlots - (h % 4 === 0 ? 1 : 0)));
+    const vols = [];
+    if (shift) for (let j = 0; j < wantVol; j += 1) {
+      const userId = pool[(h + j) % pool.length];
+      vols.push(userId);
+      asgs.push({ id: `as-h-${o.id.slice(3)}-${j}`, shiftId: shift.id, userId, note: '', createdAt: start - (3 + (h % 4)) * 24 * H });
+    }
+    // Participants: 55–95 % of capacity registered, 70–95 % of them attended
+    const registered = Math.max(1, Math.round(o.capacity * (0.55 + ((h >>> 3) % 41) / 100)));
+    const attended = Math.round(registered * (0.7 + ((h >>> 9) % 26) / 100));
+    const checker = vols.length ? userName(vols[0]) : 'Staff';
+    for (let i = 0; i < registered; i += 1) {
+      const name = GUESTS[(h + i * 7) % GUESTS.length];
+      const checked = i < attended;
+      regs.push({
+        id: `rg-h-${o.id.slice(3)}-${i}`, ref: `L-${nextRef++}`, occurrenceId: o.id, name, comment: '',
+        createdAt: start - (2 + ((h + i) % 70)) * H, checkedInAt: checked ? start + ((i * 3 + (h % 7)) % 50) * M : null, checkedInBy: checked ? checker : null,
+      });
+    }
+  }
+  if (!regs.length && !asgs.length) return state;
+  return { ...state, registrations: [...state.registrations, ...regs], assignments: [...state.assignments, ...asgs], nextRef };
 }

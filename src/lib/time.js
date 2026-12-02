@@ -93,3 +93,16 @@ export const TIME_OPTIONS = Array.from({ length: 48 }, (_, i) => {
   const v = `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`;
   return { value: v, label: fmtTime(v) };
 });
+
+/** Epoch ms for an LA wall-clock date + time ('YYYY-MM-DD', 'HH:MM'). */
+export function laToMs(date, time = '00:00') {
+  const [y, mo, d] = date.split('-').map(Number); const [h, mi] = time.split(':').map(Number);
+  const want = Date.UTC(y, mo - 1, d, h, mi);
+  let guess = want + 8 * 3600000;
+  for (let i = 0; i < 2; i += 1) {
+    const p = laParts(guess);
+    const [py, pmo, pd] = p.date.split('-').map(Number); const [ph, pmi] = p.time.split(':').map(Number);
+    guess += want - Date.UTC(py, pmo - 1, pd, ph, pmi);
+  }
+  return guess;
+}

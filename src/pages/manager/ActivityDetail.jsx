@@ -14,7 +14,7 @@ const LABELS = { date: 'Date', start: 'Start time', end: 'End time', siteId: 'Lo
 
 function occChip(o, sv) {
   if (o.canceled) return <Chip cls="c-closed">Canceled{o.cancelReason ? ` · ${o.cancelReason}` : ''}</Chip>;
-  if (o.past) return <Chip cls="c-closed">Completed · {o.checkedIn} attended</Chip>;
+  if (o.past) return <Chip cls="c-closed">Completed · {o.checkedIn} of {o.registered} registered attended</Chip>;
   return <Chip cls={o.avail.cls}>Published · {o.registered}/{o.capacity} registered</Chip>;
 }
 
