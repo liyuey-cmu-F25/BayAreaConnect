@@ -216,7 +216,7 @@ try {
     s = await api.state();
     check('manager deletes the activity with its dates and shifts', !s.shared.activities.some((a) => a.id === tmpAct.id) && !s.shared.occurrences.some((o) => o.activityId === tmpAct.id) && !s.shared.shifts.some((x) => x.title === 'E2E Test Activity check-in'));
   }
-  check('deleting an event with registrations is refused', (await api.act('deleteActivity', { activityId: 'ac-hhdinner', userId: 'u-elena' })).reason === 'registrations' || (await api.act('deleteActivity', { activityId: 'ac-breakfast', userId: 'u-elena' })).reason === 'registrations');
+  check('deleting an event with registrations is refused', (await api.act('deleteActivity', { activityId: 'ac-closet', userId: 'u-elena' })).reason === 'registrations' || (await api.act('deleteActivity', { activityId: 'ac-benefits', userId: 'u-elena' })).reason === 'registrations');
 
   await go('#/manage/shelter/sh-harbor', 'u-sam');
   check('another provider’s manager cannot edit Harbor House', await has("You can't edit this shelter"));

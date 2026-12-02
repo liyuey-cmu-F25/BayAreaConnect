@@ -3,7 +3,18 @@
 import { laParts, addDays, dow, laToMs } from './time.js';
 
 const H = 3600000, M = 60000;
-export const SEED_VERSION = 12;
+export const SEED_VERSION = 14;
+
+const MANAGERS = { 'p-harbor': 'Sophia Ruiz', 'p-southbay': 'Sam Okafor', 'p-eastbay': 'Dana Brooks', 'p-sf': 'Staff' };
+/** The volunteer check-in shift for one event date. */
+export function checkinShift(act, occ, updatedAt) {
+  return {
+    id: `sf-${occ.id.slice(3)}`, occurrenceId: occ.id, providerId: act.providerId, title: `${act.title} check-in`, managerName: MANAGERS[act.providerId] || 'Staff',
+    responsibilities: `Welcome guests, find their registration and manually check them in for ${act.title}. Ask the manager for help with walk-ins.`,
+    arrival: 'Arrive 10 minutes early. Brief orientation provided; no prior experience needed. Keep attendee names private. A seated check-in station is available.',
+    checkin: true, updatedAt,
+  };
+}
 
 export function buildSeed(now = Date.now()) {
   const today = laParts(now).date;
@@ -52,9 +63,6 @@ export function buildSeed(now = Date.now()) {
 
   // Activities (recurring) and their occurrences
   const acts = [
-    { id: 'ac-lunch', providerId: 'p-harbor', title: 'Community lunch', type: 'Meals', siteId: 'site-sh-harbor', start: '12:00', end: '13:00', capacity: 20, volunteerSlots: 3, days: [0, 1, 2, 3, 4, 5, 6], from: -6, to: 20, access: 'Adults 18+. Step-free entry. No ID needed.', description: 'Warm lunch and a welcoming place to sit. Vegetarian meals available.' },
-    { id: 'ac-hhdinner', providerId: 'p-harbor', title: 'Community dinner', type: 'Meals', siteId: 'site-sh-harbor', start: '18:00', end: '19:30', capacity: 20, volunteerSlots: 3, days: [0, 1, 2, 3, 4, 5, 6], from: -6, to: 20, access: 'Adults 18+. Step-free entry. No ID needed.', description: 'Hot dinner and a warm place to sit. Vegetarian meals available.' },
-    { id: 'ac-breakfast', providerId: 'p-harbor', title: 'Community breakfast', type: 'Meals', siteId: 'site-sh-harbor', start: '08:00', end: '09:00', capacity: 30, volunteerSlots: 4, days: [6], from: -7, to: 27, access: 'Everyone welcome. Step-free entry.', description: 'Hot breakfast, coffee and fruit.' },
     { id: 'ac-closet', providerId: 'p-harbor', title: 'Clothing closet', type: 'Clothing', siteId: 'site-sh-harbor', start: '14:00', end: '16:00', capacity: 25, volunteerSlots: 3, days: [4], from: -7, to: 27, access: 'Everyone welcome. Take up to 5 items per visit.', description: 'Free warm clothes, shoes and blankets. Sizes for adults and kids.' },
     { id: 'ac-benefits', providerId: 'p-harbor', title: 'Benefits help desk', type: 'Benefits', siteId: 'site-library', start: '13:00', end: '15:00', capacity: 10, volunteerSlots: 2, days: [3], from: -7, to: 27, access: 'Bring any papers you have. No ID required to get started.', description: 'One-on-one help with CalFresh, Medi-Cal, ID and housing applications.' },
     { id: 'ac-laundry', providerId: 'p-eastbay', title: 'Free laundry day', type: 'Laundry', siteId: 'site-laundro', start: '10:00', end: '14:00', capacity: 12, volunteerSlots: 2, days: [2, 4, 6], from: -7, to: 27, access: 'Soap provided. One load per person.', description: 'Free washing and drying while you wait. Coffee available.' },
@@ -78,66 +86,44 @@ export function buildSeed(now = Date.now()) {
       if (!a.days.includes(dow(date))) continue;
       const id = `oc-${a.id.slice(3)}-${i < 0 ? 'm' : ''}${Math.abs(i)}`;
       occurrences.push({ id, activityId: a.id, date, start: a.start, end: a.end, siteId: a.siteId, capacity: a.capacity, volunteerSlots: a.volunteerSlots, status: 'published', cancelReason: '', comment: '', updatedAt: todayAgo(240), updatedBy: a.providerId === 'p-harbor' ? 'Sophia Ruiz' : 'Staff' });
-      shifts.push({ id: `sf-${id.slice(3)}`, occurrenceId: id, providerId: a.providerId, title: `${a.title} check-in`, managerName: a.providerId === 'p-harbor' ? 'Sophia Ruiz' : a.providerId === 'p-southbay' ? 'Sam Okafor' : 'Dana Brooks', responsibilities: `Welcome guests, find their registration and manually check them in for ${a.title}. Ask the manager for help with walk-ins.`, arrival: 'Arrive 10 minutes early. Brief orientation provided; no prior experience needed. Keep attendee names private. A seated check-in station is available.', checkin: true, updatedAt: now - 3 * 24 * H });
     }
   });
 
-  // Featured event for the demo = today's lunch before 1 PM, otherwise today's dinner, so Emma's
-  // check-in work is always on a live event. It was changed this morning (schedule-change notice) and is nearly full.
-  const featuredAct = minsSinceMidnight < 13 * 60 ? 'ac-lunch' : 'ac-hhdinner';
-  const lunchToday = occurrences.find((o) => o.activityId === featuredAct && o.date === today);
-  const featuredTitle = featuredAct === 'ac-lunch' ? 'Community lunch' : 'Community dinner';
-  const [fh, fm] = lunchToday.start.split(':').map(Number);
-  const was = `${((fh % 12) || 12)}:${String(fm + 30).padStart(2, '0')} ${fh >= 12 ? 'PM' : 'AM'}`;
-  const is = `${((fh % 12) || 12)}:${String(fm).padStart(2, '0')} ${fh >= 12 ? 'PM' : 'AM'}`;
-  lunchToday.updatedAt = todayAgo(150); lunchToday.updatedBy = 'Sophia Ruiz';
-  // One canceled breakfast in the future (shows "Canceled" and registration closed)
-  const nextBreakfasts = occurrences.filter((o) => o.activityId === 'ac-breakfast' && o.date > today);
-  if (nextBreakfasts[1]) Object.assign(nextBreakfasts[1], { status: 'canceled', cancelReason: 'Kitchen maintenance', comment: 'Kitchen maintenance', updatedBy: 'Sophia Ruiz' });
+  // One canceled clothing-closet date in the future (shows "Canceled" and registration closed)
+  const nextClosets = occurrences.filter((o) => o.activityId === 'ac-closet' && o.date > today);
+  if (nextClosets[1]) Object.assign(nextClosets[1], { status: 'canceled', cancelReason: 'Volunteer training day', comment: 'Volunteer training day', updatedBy: 'Sophia Ruiz' });
+
+  // Volunteers see at most 3 upcoming sample shifts: one event check-in shift (the next Riverside family dinner
+  // that hasn't started) plus Donation sorting and the full Evening intake desk. Ended dates get a staffed
+  // check-in shift from withSampleParticipants().
+  const ns0 = laParts(now).stamp;
+  const nextDinner = occurrences.find((o) => o.activityId === 'ac-dinner' && `${o.date}T${o.start}` > ns0);
+  if (nextDinner) shifts.push(checkinShift(activities.find((a) => a.id === 'ac-dinner'), nextDinner, now - 3 * 24 * H));
 
   // Standalone volunteer shifts (not tied to an event)
   const nextDow = (target) => { for (let i = 1; i <= 7; i += 1) if (dow(d(i)) === target) return d(i); return d(1); };
   shifts.push(
     { id: 'sf-donation', occurrenceId: null, providerId: 'p-harbor', title: 'Donation sorting', date: nextDow(4), start: '14:00', end: '16:00', siteId: 'site-sh-harbor', slots: 4, managerName: 'Sophia Ruiz', responsibilities: 'Sort donated supplies and prepare items for distribution. Ask Sophia where each category belongs.', arrival: 'Arrive 10 minutes early. Brief orientation provided; no prior experience needed. Ask Sophia about seating or other accessibility needs.', place: 'Supply room', checkin: false, status: 'published', updatedAt: now - 2 * 24 * H },
     { id: 'sf-intake', occurrenceId: null, providerId: 'p-harbor', title: 'Evening intake desk', date: nextDow(5), start: '18:00', end: '21:00', siteId: 'site-sh-harbor', slots: 2, managerName: 'Sophia Ruiz', responsibilities: 'Greet guests arriving for the night, explain house rules and hand out bedding.', arrival: 'Arrive 15 minutes early for a handoff from the day team.', place: 'Front desk', checkin: false, status: 'published', updatedAt: now - 2 * 24 * H },
-    { id: 'sf-pantry', occurrenceId: null, providerId: 'p-eastbay', title: 'Pantry restock', date: d(2), start: '09:00', end: '11:00', siteId: 'site-sh-stmary', slots: 3, managerName: 'Dana Brooks', responsibilities: 'Unload the food delivery and restock shelves. Some lifting (up to 20 lb).', arrival: 'Wear closed-toe shoes. Enter by the side door.', place: 'Pantry', checkin: false, status: 'published', updatedAt: now - 30 * H },
-    { id: 'sf-inventory', occurrenceId: null, providerId: 'p-southbay', title: 'Warehouse inventory', date: d(3), start: '10:00', end: '13:00', siteId: 'site-sh-riverside', slots: 5, managerName: 'Sam Okafor', responsibilities: 'Count and label donated items using a simple checklist.', arrival: 'Check in with Sam at the loading dock.', place: 'Warehouse', checkin: false, status: 'published', updatedAt: now - 30 * H },
   );
 
-  // Assignments: Emma on today's lunch check-in (3 of 3 staffed). Intake desk is full.
-  const lunchShift = shifts.find((s) => s.occurrenceId === lunchToday.id);
+  // Assignments: the evening intake desk is full; Priya is on donation sorting.
   const assignments = [
-    { id: 'as-1', shiftId: lunchShift.id, userId: 'u-maya', note: '', createdAt: now - 4 * 24 * H },
-    { id: 'as-2', shiftId: lunchShift.id, userId: 'u-v2', note: '', createdAt: now - 4 * 24 * H },
-    { id: 'as-3', shiftId: lunchShift.id, userId: 'u-v3', note: '', createdAt: now - 4 * 24 * H },
     { id: 'as-4', shiftId: 'sf-intake', userId: 'u-v2', note: '', createdAt: now - 2 * 24 * H },
     { id: 'as-5', shiftId: 'sf-intake', userId: 'u-v4', note: '', createdAt: now - 2 * 24 * H },
     { id: 'as-6', shiftId: 'sf-donation', userId: 'u-v3', note: '', createdAt: now - 2 * 24 * H },
   ];
 
-  // Registrations: today's lunch 18 / 20 (8 checked in). Refs L-1025 … L-1042.
-  const names = ['Alex R.', 'Bea M.', 'Carlos D.', 'Dee W.', 'Eli K.', 'Fatima S.', 'Gus P.', 'Hana L.', 'Ivan T.', 'Jamie T.', 'Kim O.', 'Luis F.', 'Marcus J.', 'Nora B.', 'Omar H.', 'Pat Q.', 'Rosa V.', 'Sid G.'];
   const registrations = [];
   let ref = 1025;
-  names.slice().reverse().forEach((n, i) => {
-    const checked = ['Alex R.', 'Bea M.', 'Carlos D.', 'Dee W.', 'Eli K.', 'Fatima S.', 'Gus P.', 'Hana L.'].includes(n);
-    registrations.push({ id: `rg-l${i}`, ref: `L-${ref++}`, occurrenceId: lunchToday.id, name: n, comment: n === 'Alex R.' ? 'A seat near the entrance would help. Thank you.' : '', createdAt: now - (30 - i) * H, checkedInAt: checked ? todayAgo(20 + i) : null, checkedInBy: checked ? 'Jordan Lee' : null });
-  });
   // Fill one laundry day completely (shows "Full" + next step)
   const fullLaundry = occurrences.find((o) => o.activityId === 'ac-laundry' && o.date > today);
   for (let i = 0; i < 12; i += 1) registrations.push({ id: `rg-w${i}`, ref: `L-${ref++}`, occurrenceId: fullLaundry.id, name: `Guest ${i + 1}`, comment: '', createdAt: now - 10 * H, checkedInAt: null });
-  // A few registrations on the next breakfast
-  if (nextBreakfasts[0]) for (let i = 0; i < 6; i += 1) registrations.push({ id: `rg-b${i}`, ref: `L-${ref++}`, occurrenceId: nextBreakfasts[0].id, name: names[i + 3], comment: '', createdAt: now - 8 * H, checkedInAt: null });
-
-  const notices = [{
-    id: 'nt-seed', userId: 'u-maya', occurrenceId: lunchToday.id, title: 'Schedule change · Please review',
-    text: `${featuredTitle} check-in today now starts at ${is}, not ${was}. Same place: Harbor House, 240 Harbor Way.`,
-    by: 'Sophia Ruiz', createdAt: todayAgo(150), read: false,
-  }];
+  const notices = [];
 
   const base = {
     version: SEED_VERSION, session: { userId: null }, users, providers, shelters, sites, activities, occurrences, shifts,
-    assignments, registrations, notices, nextRef: 1043 + Math.max(0, ref - 1043), myRegs: [], saved: { shelters: [], events: [] },
+    assignments, registrations, notices, nextRef: ref, myRegs: [], saved: { shelters: [], events: [] },
     drafts: {}, lastSearch: null,
   };
   return withSampleParticipants(base, now);
@@ -149,7 +135,7 @@ export function buildSeed(now = Date.now()) {
  *   checked in → most of them are checked in (attendance). A check-in shift with no volunteers gets volunteers.
  * Real registrations are never changed, and running it again changes nothing (ids come from the date's id).
  * The backend runs this at start-up and every hour, so dates that end later also get attendance. */
-export const SAMPLE_ACTIVITY_IDS = ['ac-lunch', 'ac-hhdinner', 'ac-breakfast', 'ac-closet', 'ac-benefits', 'ac-laundry', 'ac-showers', 'ac-dinner'];
+export const SAMPLE_ACTIVITY_IDS = ['ac-closet', 'ac-benefits', 'ac-laundry', 'ac-showers', 'ac-dinner'];
 const GUESTS = ['Alex R.', 'Bea M.', 'Carlos D.', 'Dee W.', 'Eli K.', 'Fatima S.', 'Gus P.', 'Hana L.', 'Ivan T.', 'Jamie T.', 'Kim O.', 'Luis F.', 'Marcus J.', 'Nora B.', 'Omar H.', 'Pat Q.', 'Rosa V.', 'Sid G.', 'Tasha C.', 'Uma R.', 'Victor A.', 'Wen L.', 'Xavier P.', 'Yara N.', 'Zane K.', 'Ana G.', 'Ben S.', 'Cleo F.', 'Dmitri V.', 'Esme H.', 'Femi O.', 'Grace Y.', 'Hector M.', 'Isla D.', 'Jae P.', 'Kofi A.', 'Lena W.', 'Malik T.', 'Nia B.', 'Oscar E.'];
 const FIRSTS = ['Ada', 'Bo', 'Cy', 'Dani', 'Ezra', 'Flo', 'Gil', 'Hal', 'Ines', 'Jo', 'Kai', 'Lou', 'Mo', 'Ned', 'Ola', 'Pia', 'Quinn', 'Ray', 'Sol', 'Tess', 'Ugo', 'Val', 'Wes', 'Xia', 'Yuri', 'Zoe', 'Abe', 'Bree', 'Cal', 'Dot'];
 const VOLUNTEERS = ['u-maya', 'u-v2', 'u-v3', 'u-v4'];
@@ -163,11 +149,12 @@ export function withSampleParticipants(state, now = Date.now()) {
   const userName = (id) => state.users.find((u) => u.id === id)?.name || 'Staff';
   const regs = []; const asgs = []; let nextRef = state.nextRef;
   const updated = new Map(); // registration id → checked-in copy
+  const newShifts = [];
   for (const o of state.occurrences) {
     if (!sample.has(o.activityId) || o.status !== 'published') continue;
     const h = hash(o.id);
     const start = laToMs(o.date, o.start);
-    const shift = state.shifts.find((s) => s.occurrenceId === o.id);
+    let shift = state.shifts.find((s) => s.occurrenceId === o.id);
     if (`${o.date}T${o.start}` > ns) { // upcoming
       if (regCount.get(o.id)) continue;
       const n = Math.max(1, Math.round(o.capacity * (0.25 + ((h >>> 4) % 46) / 100)));
@@ -181,6 +168,10 @@ export function withSampleParticipants(state, now = Date.now()) {
       continue;
     }
     if (`${o.date}T${o.end}` > ns) continue; // in progress: leave it to the volunteers
+    if (!shift && o.volunteerSlots > 0) { // ended date: add its (staffed) check-in shift
+      const act = state.activities.find((x) => x.id === o.activityId);
+      if (act) { shift = checkinShift(act, o, start - 5 * 24 * H); newShifts.push(shift); }
+    }
     const own = state.registrations.filter((r) => r.occurrenceId === o.id);
     const needVols = shift && !asgCount.get(shift.id);
     const needRegs = own.length === 0;
@@ -214,7 +205,7 @@ export function withSampleParticipants(state, now = Date.now()) {
       });
     }
   }
-  if (!regs.length && !asgs.length && !updated.size) return state;
+  if (!regs.length && !asgs.length && !updated.size && !newShifts.length) return state;
   const kept = updated.size ? state.registrations.map((r) => updated.get(r.id) || r) : state.registrations;
-  return { ...state, registrations: [...kept, ...regs], assignments: [...state.assignments, ...asgs], nextRef };
+  return { ...state, registrations: [...kept, ...regs], assignments: [...state.assignments, ...asgs], shifts: newShifts.length ? [...state.shifts, ...newShifts] : state.shifts, nextRef };
 }

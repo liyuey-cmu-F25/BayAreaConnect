@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildSeed } from './seed.js';
+import { buildSeed, checkinShift } from './seed.js';
 import { resolveLocation } from './geo.js';
 import { laParts, addDays, laToMs } from './time.js';
 const laToMsEnd = (o) => laToMs(o.date, o.end);
@@ -14,6 +14,15 @@ import {
 const NOW = Date.now();
 const fresh = () => buildSeed(NOW);
 const today = laParts(NOW).date;
+// Emma assigned to check-in for today's Riverside family dinner, with one participant (Jamie T.) not yet checked in.
+const withCheckin = () => {
+  const s = fresh();
+  const occ = s.occurrences.find((o) => o.activityId === 'ac-dinner' && o.date === today);
+  const existing = s.shifts.find((x) => x.occurrenceId === occ.id);
+  const sh = existing || checkinShift(s.activities.find((a) => a.id === 'ac-dinner'), occ, NOW);
+  const jamie = { id: 'rg-jamie', ref: 'L-9001', occurrenceId: occ.id, name: 'Jamie T.', comment: '', createdAt: NOW, checkedInAt: null };
+  return { ...s, shifts: existing ? s.shifts : [...s.shifts, sh], assignments: [...s.assignments, { id: 'as-t', shiftId: sh.id, userId: 'u-maya', note: '', createdAt: NOW }], registrations: [...s.registrations, jamie] };
+};
 const named = (s) => s.shelters.map((x) => ({ id: x.id, name: x.name, street: x.street, lat: x.lat, lng: x.lng }));
 
 describe('STY-5 find shelters · address verification', () => {
@@ -29,7 +38,7 @@ describe('STY-5 find shelters · address verification', () => {
 
 describe('STY-13 register a participant', () => {
   it('requires a preferred name', () => {
-    const s = fresh(); const o = s.occurrences.find((x) => x.activityId === 'ac-breakfast' && x.date > today && x.status === 'published');
+    const s = fresh(); const o = s.occurrences.find((x) => x.activityId === 'ac-closet' && x.date > today && x.status === 'published');
     expect(register(s, { occurrenceId: o.id, name: '  ' }, NOW).errors.name).toBeTruthy();
   });
   it('reserves one place with a reference', () => {
@@ -81,7 +90,7 @@ describe('STY-14/16 shifts and staffing rules', () => {
 
 describe('STY-25/27 check-in', () => {
   it('checks in exactly once and updates totals', () => {
-    const s = fresh(); const jamie = s.registrations.find((r) => r.name === 'Jamie T.');
+    const s = withCheckin(); const jamie = s.registrations.find((r) => r.id === 'rg-jamie');
     const o = s.occurrences.find((x) => x.id === jamie.occurrenceId);
     const before = occView(s, o, NOW);
     const r = checkIn(s, { regId: jamie.id, userId: 'u-maya' }, NOW);
@@ -91,7 +100,7 @@ describe('STY-25/27 check-in', () => {
     expect(checkIn(r.state, { regId: jamie.id, userId: 'u-maya' }, NOW)).toMatchObject({ ok: false, already: true });
   });
   it('refuses volunteers not assigned to check-in', () => {
-    const s = fresh(); const jamie = s.registrations.find((r) => r.name === 'Jamie T.');
+    const s = withCheckin(); const jamie = s.registrations.find((r) => r.id === 'rg-jamie');
     expect(checkIn(s, { regId: jamie.id, userId: 'u-v4' }, NOW).ok).toBe(false);
   });
 });
@@ -159,18 +168,18 @@ describe('STY-21/22 recurring activities', () => {
 describe('STY-23/24 change one occurrence', () => {
   it('updates only the selected occurrence and notifies assigned volunteers', () => {
     const s0 = fresh();
-    const target = s0.occurrences.find((o) => o.activityId === 'ac-closet' && o.date > today);
-    const sh = s0.shifts.find((x) => x.occurrenceId === target.id);
+    const sh = s0.shifts.find((x) => x.checkin && x.occurrenceId && !shiftView(s0, x, NOW).past);
+    const target = s0.occurrences.find((o) => o.id === sh.occurrenceId);
     const s = signUp(s0, { shiftId: sh.id, userId: 'u-maya' }, NOW).state;
-    const others = s.occurrences.filter((o) => o.activityId === 'ac-closet' && o.id !== target.id);
-    const r = updateOccurrence(s, { occurrenceId: target.id, scope: 'this', userId: 'u-elena', changes: { date: target.date, start: '15:00', end: '17:00', siteId: target.siteId, capacity: '25', volunteerSlots: '3', status: 'published', comment: '' } }, NOW);
+    const others = s.occurrences.filter((o) => o.activityId === target.activityId && o.id !== target.id);
+    const r = updateOccurrence(s, { occurrenceId: target.id, scope: 'this', userId: 'u-sam', changes: { date: target.date, start: '20:00', end: '21:30', siteId: target.siteId, capacity: String(target.capacity), volunteerSlots: '4', status: 'published', comment: '' } }, NOW);
     expect(r.ok).toBe(true);
-    expect(r.state.occurrences.find((o) => o.id === target.id).start).toBe('15:00');
+    expect(r.state.occurrences.find((o) => o.id === target.id).start).toBe('20:00');
     others.forEach((o) => expect(r.state.occurrences.find((x) => x.id === o.id)).toEqual(o));
     expect(r.state.notices.find((n) => n.userId === 'u-maya' && n.occurrenceId === target.id)).toBeTruthy();
   });
   it('cannot lower capacity below current registrations', () => {
-    const s = fresh(); const b = s.occurrences.find((o) => o.activityId === 'ac-breakfast' && o.date > today && o.status === 'published');
+    const s = fresh(); const b = s.occurrences.find((o) => o.activityId === 'ac-closet' && o.date > today && o.status === 'published');
     const r = updateOccurrence(s, { occurrenceId: b.id, scope: 'this', userId: 'u-elena', changes: { date: b.date, start: b.start, end: b.end, siteId: b.siteId, capacity: '2', volunteerSlots: '4', status: 'published', comment: '' } }, NOW);
     expect(r.ok).toBe(false); expect(r.errors.capacity).toBeTruthy();
   });
@@ -186,11 +195,11 @@ describe('Heuristic-evaluation fixes', () => {
     expect(c.state.myRegs).not.toContain(r.reg.id);
   });
   it('will not cancel someone else’s registration', () => {
-    const s = fresh(); const other = s.registrations.find((x) => x.name === 'Jamie T.');
+    const s = fresh(); const other = s.registrations[0];
     expect(cancelRegistration(s, { regId: other.id }, NOW).ok).toBe(false);
   });
   it('undoes a mistaken check-in', () => {
-    const s = fresh(); const jamie = s.registrations.find((r) => r.name === 'Jamie T.');
+    const s = withCheckin(); const jamie = s.registrations.find((r) => r.id === 'rg-jamie');
     const a = checkIn(s, { regId: jamie.id, userId: 'u-maya' }, NOW);
     const u = undoCheckIn(a.state, { regId: jamie.id, userId: 'u-maya' }, NOW);
     expect(u.ok).toBe(true); expect(u.reg.checkedInAt).toBeNull();
@@ -228,20 +237,19 @@ describe('Create / update / delete for shelters, events and shifts', () => {
     expect(d.state.sites.length).toBe(s.sites.length);
   });
   it('refuses to delete an event while people are registered for upcoming dates', () => {
-    const r = deleteActivity(fresh(), { activityId: 'ac-breakfast', userId: 'u-elena' });
+    const r = deleteActivity(fresh(), { activityId: 'ac-closet', userId: 'u-elena' });
     expect(r).toMatchObject({ ok: false, reason: 'registrations' });
   });
   it('deletes an event with its dates and shifts, notifying signed-up volunteers', () => {
     const f = fresh();
-    const benefitDates = new Set(f.occurrences.filter((o) => o.activityId === 'ac-benefits').map((o) => o.id));
-    const s0 = { ...f, registrations: f.registrations.filter((r) => !benefitDates.has(r.occurrenceId)) }; // no one registered
-    expect(deleteActivity(f, { activityId: 'ac-benefits', userId: 'u-elena' }, NOW).ok).toBe(false); // registered → refused
-    const occ = s0.occurrences.find((o) => o.activityId === 'ac-benefits' && o.date > today);
-    const sh = s0.shifts.find((x) => x.occurrenceId === occ.id);
+    const dinnerDates = new Set(f.occurrences.filter((o) => o.activityId === 'ac-dinner').map((o) => o.id));
+    const s0 = { ...f, registrations: f.registrations.filter((r) => !dinnerDates.has(r.occurrenceId)) }; // no one registered
+    expect(deleteActivity(f, { activityId: 'ac-dinner', userId: 'u-sam' }, NOW).ok).toBe(false); // registered → refused
+    const sh = s0.shifts.find((x) => x.checkin && dinnerDates.has(x.occurrenceId) && !shiftView(s0, x, NOW).past);
     const s = signUp(s0, { shiftId: sh.id, userId: 'u-maya' }, NOW).state;
-    const r = deleteActivity(s, { activityId: 'ac-benefits', userId: 'u-elena' }, NOW);
+    const r = deleteActivity(s, { activityId: 'ac-dinner', userId: 'u-sam' }, NOW);
     expect(r.ok).toBe(true);
-    expect(r.state.occurrences.some((o) => o.activityId === 'ac-benefits')).toBe(false);
+    expect(r.state.occurrences.some((o) => o.activityId === 'ac-dinner')).toBe(false);
     expect(r.state.shifts.some((x) => x.id === sh.id)).toBe(false);
     expect(r.state.assignments.some((a) => a.shiftId === sh.id)).toBe(false);
     expect(r.state.notices.find((n) => n.userId === 'u-maya' && /removed/.test(n.text))).toBeTruthy();

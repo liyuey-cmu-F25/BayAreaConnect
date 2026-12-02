@@ -24,7 +24,7 @@ test('seeds sample data once and serves it', async () => {
   const { shared, version } = await s.state();
   assert.ok(version >= 1);
   assert.equal(shared.shelters.length, 9);
-  assert.ok(shared.occurrences.length > 100);
+  assert.ok(shared.occurrences.length > 50);
   await s.app.close(); rmSync(t.dir, { recursive: true, force: true });
 });
 
@@ -64,7 +64,7 @@ test('simultaneous registrations never exceed capacity', async () => {
 test('only the registering device can cancel, and device ids stay private', async () => {
   const t = tmp(); const s = await start(t.db);
   const { shared } = await s.state();
-  const occ = shared.occurrences.find((o) => o.activityId === 'ac-breakfast' && o.date > today && o.status === 'published');
+  const occ = shared.occurrences.find((o) => o.activityId === 'ac-closet' && o.date > today && o.status === 'published');
   const reg = await s.post('register', { occurrenceId: occ.id, name: 'Alex R.', deviceId: 'phone-A' });
   assert.equal(reg.ok, true);
   assert.equal(reg.reg.deviceId, undefined);
