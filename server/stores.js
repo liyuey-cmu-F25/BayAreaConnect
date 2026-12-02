@@ -117,7 +117,9 @@ export function supabaseStore({ url, key, log = console.log, fetchImpl = fetch }
       const v = Number(metaRows.find((m) => m.key === 'version')?.value ?? 0) + 1;
       pos = 0;
       const upserts = COLLECTIONS.flatMap((c) => s[c].map((rec) => ({ collection: c, id: rec.id, pos: ++pos, data: rec })));
-      await rpc({ p_upserts: upserts, p_deletes: [], p_meta: { pos, version: v, nextRef: s.nextRef, seededAt: now }, p_reset: true });
+      const empty = (await call('/rest/v1/bat_records?select=id&limit=1')).length === 0;
+      // Only clear the table for a deliberate reset; a first-time seed on an empty table needs no delete.
+      await rpc({ p_upserts: upserts, p_deletes: [], p_meta: { pos, version: v, nextRef: s.nextRef, seededAt: now }, p_reset: !empty });
       version = v;
       log(`[db] seeded sample data into Supabase (${seedSummary(s)})`);
     },

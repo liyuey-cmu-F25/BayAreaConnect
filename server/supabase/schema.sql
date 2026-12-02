@@ -24,6 +24,12 @@ create table if not exists public.bat_meta (
 alter table public.bat_records enable row level security;
 alter table public.bat_meta    enable row level security;
 
+-- Newer Supabase projects don't grant new tables to API roles automatically. Only the backend's secret key
+-- (service_role) gets access; anon/authenticated (the public key) get none.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on public.bat_records, public.bat_meta to service_role;
+revoke all on public.bat_records, public.bat_meta from anon, authenticated;
+
 -- Applies one action's changes atomically (one transaction): deletes, upserts and counters together.
 create or replace function public.bat_apply(p_upserts jsonb, p_deletes jsonb, p_meta jsonb, p_reset boolean default false)
 returns void
@@ -33,7 +39,7 @@ set search_path = public
 as $$
 begin
   if p_reset then
-    delete from public.bat_records;
+    delete from public.bat_records where true; -- Supabase requires a WHERE clause on DELETE
   end if;
 
   delete from public.bat_records r
