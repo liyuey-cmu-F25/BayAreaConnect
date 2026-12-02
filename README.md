@@ -41,6 +41,7 @@ Without a backend, the app runs in **demo mode** and data stays in each browser.
 3. `npm run server` starts the API on http://localhost:8787. It seeds the sample data **only if the database is empty** and never wipes existing data.
 4. Point the front end at it with `VITE_API_URL=http://localhost:8787` in `.env`, then run `npm run dev`. For one URL that serves both the app and the API, use `npm run build` with `VITE_API_URL=/` and then `npm run server`.
 5. `npm test` runs the rules and backend tests. `npm run test:supabase` checks your real Supabase project and then undoes its test changes.
+6. `npm run test:remote` tests the **live** site (GitHub Pages + Render + Supabase) in a real Chrome browser at phone width: 45 checks across guest, volunteer and manager flows, live updates, capacity under load and API safety. It undoes every change and confirms the sample data is unchanged.
 
 **How it works:** the browser sends each action (register, sign up, save shelter, …) to `POST /api/action`. The server applies the **same business rules** as the front end, one action at a time, so two people can never take the last spot. It saves the changed rows in one database transaction, then pushes them to every browser over Server-Sent Events (`GET /api/events`). Other endpoints: `GET /api/state` (all data) and `GET /api/health`. `POST /api/admin/reset` (header `x-admin-key: ADMIN_KEY`) deliberately restores fresh sample data for everyone.
 

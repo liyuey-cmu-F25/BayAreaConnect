@@ -58,7 +58,9 @@ const overflow = () => ev('document.documentElement.scrollWidth');
 
 /* ---------------- snapshot ---------------- */
 const strip = (r) => { const { updatedAt, updatedBy, ...rest } = r; return rest; }; // eslint-disable-line no-unused-vars
-const snap = (s) => Object.fromEntries(['shelters', 'sites', 'activities', 'occurrences', 'shifts', 'assignments', 'registrations', 'notices'].map((c) => [c, JSON.stringify(s.shared[c].map(strip).sort((a, b) => (a.id < b.id ? -1 : 1)))]));
+// Key order differs between Postgres jsonb and JavaScript objects, so compare with sorted keys.
+const canon = (v) => (Array.isArray(v) ? `[${v.map(canon).join(',')}]` : v && typeof v === 'object' ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${canon(v[k])}`).join(',')}}` : JSON.stringify(v));
+const snap = (s) => Object.fromEntries(['shelters', 'sites', 'activities', 'occurrences', 'shifts', 'assignments', 'registrations', 'notices'].map((c) => [c, canon(s.shared[c].map(strip).sort((a, b) => (a.id < b.id ? -1 : 1)))]));
 const before = await api.state();
 const snap0 = snap(before);
 check('backend reachable and serving the shared database', before.shared?.shelters?.length >= 9, `${before.shared.shelters.length} shelters, ${before.shared.occurrences.length} event dates, version ${before.version}`);
@@ -243,7 +245,7 @@ try {
   const diffs = Object.keys(snap0).filter((k) => snap0[k] !== snap1[k]);
   check('sample data left exactly as it was', diffs.length === 0, diffs.length ? `changed: ${diffs.join(', ')}` : 'shelters, events, shifts, sign-ups, registrations and notices unchanged');
   check('no JavaScript errors in the app', pageErrors.length === 0, pageErrors.slice(0, 3).join(' | '));
-  ws.close(); chrome.kill(); rmSync(prof, { recursive: true, force: true });
+  ws.close(); chrome.kill(); await sleep(500); try { rmSync(prof, { recursive: true, force: true }); } catch { /* Chrome may still hold files */ }
   const failed = results.filter((r) => !r.ok);
   console.log(`\n${results.length - failed.length}/${results.length} checks passed${failed.length ? ` · FAILED: ${failed.map((f) => f.name).join('; ')}` : ''}`);
   process.exit(failed.length ? 1 : 0);
