@@ -5,6 +5,7 @@ services:
     runtime: docker
     plan: free
     healthCheckPath: /api/health
+    autoDeploy: true
     envVars:
       - key: SUPABASE_URL
         sync: false
@@ -13,4 +14,4 @@ services:
       - key: ADMIN_KEY
         generateValue: true
       - key: ALLOW_ORIGIN
-        value: "*"
+        value: "https://liyuey-cmu-f25.github.io"
