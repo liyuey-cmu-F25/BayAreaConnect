@@ -61,12 +61,12 @@ export function CheckinEvent() {
   const shown = filter === 'waiting' ? matched.filter((r) => !r.checkedInAt) : matched;
   const lastCheck = Math.max(o.updatedAt, ...regs.map((r) => r.checkedInAt || 0));
 
-  const doCheck = (r) => {
-    const res = run(checkIn, { regId: r.id, userId: user.id });
+  const doCheck = async (r) => {
+    const res = await run(checkIn, { regId: r.id, userId: user.id });
     setMsg(res.ok ? { tone: 'success', title: `${r.name} is checked in.`, text: `Ref ${r.ref} · ${fmtTime(laParts(res.reg.checkedInAt).time)}` } : { tone: res.already ? 'warn' : 'error', title: res.error, text: '' });
   };
-  const doUndo = (r) => {
-    const res = run(undoCheckIn, { regId: r.id, userId: user.id });
+  const doUndo = async (r) => {
+    const res = await run(undoCheckIn, { regId: r.id, userId: user.id });
     setUndoAsk(null);
     setMsg(res.ok ? { tone: 'info', title: `${r.name}'s check-in was undone.`, text: `Ref ${r.ref} is back to Registered.` } : { tone: 'error', title: res.error, text: '' });
   };

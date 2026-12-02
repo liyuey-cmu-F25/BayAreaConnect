@@ -32,7 +32,7 @@ export function CancelRegistration({ reg, onDone, compact }) {
   const [err, setErr] = useState('');
   if (reg.checkedInAt) return null;
   if (!ask) return <button type="button" className={`btn btn-outline ${compact ? 'btn-sm' : ''}`} onClick={() => setAsk(true)} aria-label={`Cancel registration ${reg.ref} for ${reg.name}`}><XCircle className="i" aria-hidden="true" />Cancel registration</button>;
-  const confirm = () => { const res = run(cancelRegistration, { regId: reg.id }); if (res.ok) onDone?.(res.reg); else setErr(res.error); };
+  const confirm = async () => { const res = await run(cancelRegistration, { regId: reg.id }); if (res.ok) onDone?.(res.reg); else setErr(res.error); };
   return (
     <div className="card panel stack" role="group" aria-label="Confirm cancellation" style={{ borderColor: '#efc3b5', gap: 10 }}>
       <p style={{ margin: 0 }}><b>Cancel {reg.name}'s registration ({reg.ref})?</b> The spot goes back to the event for someone else.</p>
@@ -63,7 +63,7 @@ export default function EventDetail() {
   const others = `/events?q=${encodeURIComponent(o.city || '')}&type=${o.type}`;
   const mine = myRegForOcc(state, o.id);
 
-  const submit = (e, force = false) => {
+  const submit = async (e, force = false) => {
     e?.preventDefault();
     setFail(null); setCanceled(null);
     if (!force) {
@@ -71,7 +71,7 @@ export default function EventDetail() {
       if (d) { setDupe(d); return; }
     }
     setDupe(null);
-    const res = run(register, { occurrenceId: o.id, name, comment });
+    const res = await run(register, { occurrenceId: o.id, name, comment });
     if (res.ok) { nav(`/event/${o.id}/registered/${res.reg.id}`); return; }
     if (res.errors) { setErrors(res.errors); focusSoon(res.errors.name ? 'reg-name' : 'reg-comment'); return; }
     setErrors({}); setFail(res); focusSoon('reg-fail');

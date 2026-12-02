@@ -15,8 +15,8 @@ function QuickUpdate({ s }) {
   const [msg, setMsg] = useState(null);
   const changed = n !== (s.availableBeds ?? -1);
   const next = statusFromBeds(n, s.totalBeds, s.status);
-  const publish = () => {
-    const res = run(quickUpdateBeds, { shelterId: s.id, availableBeds: n, userId: user.id });
+  const publish = async () => {
+    const res = await run(quickUpdateBeds, { shelterId: s.id, availableBeds: n, userId: user.id });
     setMsg(res.ok ? { ok: true, text: `Published: ${n} beds · ${SHELTER_STATUS[res.shelter.status].label}.` } : { ok: false, text: res.error });
   };
   return (

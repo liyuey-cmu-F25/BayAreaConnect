@@ -31,6 +31,21 @@ npm run build      # production build in dist/
 # Deploy: push to main; GitHub Actions (.github/workflows/deploy.yml) tests, builds and publishes to GitHub Pages
 ```
 
+### Backend with real-time updates (optional)
+Without a backend, the app runs in **demo mode** and data stays in each browser. With the backend, everyone shares one database. When anyone creates, updates or deletes a shelter, shift, registration or activity date, every open screen updates within a second. The footer shows **Live updates on**.
+
+1. `cp .env.example .env` and fill it in (each setting is explained in the file).
+2. **Database:**
+   - **Supabase:** set `SUPABASE_URL` and `SUPABASE_SECRET_KEY`, then paste [`server/supabase/schema.sql`](server/supabase/schema.sql) into Supabase → SQL Editor → Run, **once**.
+   - **SQLite (no account needed):** leave the Supabase values empty.
+3. `npm run server` starts the API on http://localhost:8787. It seeds the sample data **only if the database is empty** and never wipes existing data.
+4. Point the front end at it with `VITE_API_URL=http://localhost:8787` in `.env`, then run `npm run dev`. For one URL that serves both the app and the API, use `npm run build` with `VITE_API_URL=/` and then `npm run server`.
+5. `npm test` runs the rules and backend tests. `npm run test:supabase` checks your real Supabase project and then undoes its test changes.
+
+**How it works:** the browser sends each action (register, sign up, save shelter, …) to `POST /api/action`. The server applies the **same business rules** as the front end, one action at a time, so two people can never take the last spot. It saves the changed rows in one database transaction, then pushes them to every browser over Server-Sent Events (`GET /api/events`). Other endpoints: `GET /api/state` (all data) and `GET /api/health`. `POST /api/admin/reset` (header `x-admin-key: ADMIN_KEY`) deliberately restores fresh sample data for everyone.
+
+**Deploy:** the `Dockerfile` builds the app and serves it with the API from one URL. On Render: New → Blueprint → this repo ([`render.yaml`](render.yaml)), then enter `SUPABASE_URL` and `SUPABASE_SECRET_KEY`. To make the GitHub Pages site use the backend instead, add a repository variable `VITE_API_URL` and set `ALLOW_ORIGIN` on the server.
+
 ## Technology stack
 
 | Layer | Choice |
@@ -38,7 +53,9 @@ npm run build      # production build in dist/
 | UI | React 18 (function components and hooks) |
 | Routing | React Router 6 (`HashRouter`, so deep links work on GitHub Pages) |
 | Build | Vite 5 |
-| State and storage | React context plus **localStorage** (no back-end) |
+| State and storage | React context. Demo mode uses **localStorage**; server mode uses the backend plus live patches |
+| Backend | Node.js 24 (`node:http`, no framework), Server-Sent Events for real time |
+| Database | **Supabase Postgres** (via its REST API and one transactional SQL function), or SQLite (`node:sqlite`) for local use |
 | Icons | Lucide (`lucide-react`, stroke 2), as the style guide specifies |
 | Fonts | Manrope (headings) and DM Sans (body) from Google Fonts |
 | Styles | Plain CSS. Part 1 is the style guide's `styleguide.css`, copied verbatim. Part 2 is app layout that reuses only style guide tokens |
@@ -55,9 +72,10 @@ src/
 ```
 
 ## Limitations (incomplete functionality and hard-coded data)
-- **No back-end.** All data lives in the browser's localStorage, so each device has its own copy. Changes made on one phone are not visible on another. Use **Reset demo data** to start over.
+- **Demo mode vs server mode.** The public GitHub Pages site runs in demo mode (data stays on each device) unless `VITE_API_URL` is configured. Server mode shares data and updates live, but needs the backend deployed somewhere that keeps running (Render's free tier sleeps after inactivity, so the first visit can take about 30 seconds).
+- **Sample data in server mode** is seeded once, with dates relative to that day. Over time it ages; an admin can restore fresh sample data with `POST /api/admin/reset`.
 - **Hard-coded demo data.** The 9 shelters, 4 providers, activities, shifts, registrations and users are invented. Dates are generated relative to *today* in America/Los_Angeles so the demo always looks current.
-- **Sign-in is simulated.** You choose a demo account; there are no passwords and no account creation.
+- **Sign-in is simulated.** You choose a demo account; there are no passwords and no account creation. The backend trusts the chosen account, so it isn't secure against someone pretending to be a manager.
 - **Location search uses a built-in Bay Area list** (16 cities and their ZIP codes) instead of a geocoding service. Street addresses are checked by their city or ZIP only, and distances are straight-line estimates.
 - **"Use my location"** maps GPS to the nearest listed city.
 - **Call shelter** and **Directions** hand off to the device's phone app and to Google Maps. They need a phone or a browser with a calling app.

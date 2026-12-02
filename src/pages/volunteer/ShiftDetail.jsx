@@ -37,9 +37,9 @@ export default function ShiftDetail() {
   const mine = v.assignedIds.includes(user.id);
   const c = openingsChip(v);
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-    const res = run(signUp, { shiftId: id, userId: user.id, note });
+    const res = await run(signUp, { shiftId: id, userId: user.id, note });
     if (res.ok) { nav(`/volunteer/my/${id}?new=1`); return; }
     if (res.errors) { setErrors(res.errors); return; }
     setFail(res); focusSoon('su-fail');

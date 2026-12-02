@@ -44,9 +44,9 @@ export default function CreateActivity() {
   const occs = useMemo(() => generateOccurrences(d, sch, now), [d, sch, now]);
   const future = occs.filter((o) => !o.past && !sch.skipped.includes(o.date));
 
-  const publish = (e) => {
+  const publish = async (e) => {
     e.preventDefault();
-    const res = run(publishActivity, { details: d, schedule: sch, userId: user.id });
+    const res = await run(publishActivity, { details: d, schedule: sch, userId: user.id });
     if (res.ok) { nav(`/manage/activity/${res.activity.id}?published=${res.published}&canceled=${res.canceled}`); return; }
     if (res.step === 'details') { setStep(1); setErrors(res.errors); setFlash({ tone: 'error', title: res.error, text: '' }); focusSoon('error-summary'); return; }
     setErrors(res.errors || {}); setFlash({ tone: 'error', title: res.error, text: '' }); focusSoon('error-summary');

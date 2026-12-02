@@ -65,7 +65,7 @@ function LeaveDialog() {
 }
 
 function WhoMenu({ pro }) {
-  const { user, update, reset, simOffline, setSimOffline } = useStore();
+  const { user, update, reset, simOffline, setSimOffline, serverMode } = useStore();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const go = useGuardedNav();
@@ -98,7 +98,7 @@ function WhoMenu({ pro }) {
           <button role="menuitemcheckbox" aria-checked={simOffline} onClick={() => { setSimOffline(!simOffline); setOpen(false); }}>
             {simOffline ? <Wifi className="i" aria-hidden="true" /> : <WifiOff className="i" aria-hidden="true" />}{simOffline ? 'Reconnect' : 'Simulate connection loss'}
           </button>
-          <button role="menuitem" onClick={() => { reset(); setOpen(false); }}><RotateCcw className="i" aria-hidden="true" />Reset demo data</button>
+          <button role="menuitem" onClick={() => { reset(); setOpen(false); }}><RotateCcw className="i" aria-hidden="true" />{serverMode ? 'Clear this device (saved items, sign-in)' : 'Reset demo data'}</button>
           {user && <><hr /><button role="menuitem" onClick={() => to('/signin')}><LogIn className="i" aria-hidden="true" />Switch account</button>
             <button role="menuitem" onClick={signOut}><LogOut className="i" aria-hidden="true" />Sign out</button></>}
         </div>
@@ -108,7 +108,7 @@ function WhoMenu({ pro }) {
 }
 
 export default function Layout({ children }) {
-  const { user, offline } = useStore();
+  const { user, offline, serverMode, sync } = useStore();
   const { pathname } = useLocation();
   const area = pathname.startsWith('/manage') ? 'manage' : 'public';
   const pro = area === 'manage';
@@ -138,7 +138,12 @@ export default function Layout({ children }) {
         </div>
       )}
       <main id="main" className="main">{children}</main>
-      <footer className="foot">All times America/Los_Angeles · <Link to="/help" onClick={(e) => go('/help', e)}>Help &amp; what labels mean</Link> · Urgent help: call 911 · Shelter help: call 211</footer>
+      <footer className="foot">
+        <span role="status" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginRight: 6 }}>
+          <span className="dot" aria-hidden="true" style={{ background: serverMode ? (sync === 'live' ? '#2f6b45' : '#d18f1f') : '#8a918b' }} />
+          {serverMode ? (sync === 'live' ? 'Live updates on' : sync === 'offline' ? 'Server unreachable · showing saved data' : 'Connecting to live updates…') : 'Demo mode · data stays on this device'}
+        </span>
+        · All times America/Los_Angeles · <Link to="/help" onClick={(e) => go('/help', e)}>Help &amp; what labels mean</Link> · Urgent help: call 911 · Shelter help: call 211</footer>
       <div className="bb">
         <nav aria-label="Main" className={items.length > 4 ? 'five' : ''}>
           {items.map((it) => (

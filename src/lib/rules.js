@@ -201,7 +201,7 @@ export function occView(state, occ, now = Date.now()) {
 }
 
 /** Story STY-13 register a participant. */
-export function register(state, { occurrenceId, name, comment }, now = Date.now()) {
+export function register(state, { occurrenceId, name, comment, deviceId }, now = Date.now()) {
   const errors = {};
   const n = clean(name);
   if (!n) errors.name = 'Enter the participant’s preferred name. A first name or chosen name is enough.';
@@ -216,6 +216,7 @@ export function register(state, { occurrenceId, name, comment }, now = Date.now(
   if (v.left <= 0) return { ok: false, reason: 'full', error: `Registration was not completed. All ${occ.capacity} spots are taken.` };
   const ref = `L-${state.nextRef}`;
   const reg = { id: uid('rg'), ref, occurrenceId, name: n, comment: clean(comment), createdAt: now, checkedInAt: null };
+  if (deviceId) reg.deviceId = String(deviceId).slice(0, 64); // lets the same device cancel it later (server mode)
   return {
     ok: true, reg,
     state: { ...state, nextRef: state.nextRef + 1, registrations: [...state.registrations, reg], myRegs: [reg.id, ...state.myRegs] },
@@ -223,17 +224,25 @@ export function register(state, { occurrenceId, name, comment }, now = Date.now(
 }
 
 /** Cancel a registration made on this device, freeing the spot (heuristic evaluation: severity 3). */
-export function cancelRegistration(state, { regId }, now = Date.now()) {
+export function cancelRegistration(state, { regId, deviceId }, now = Date.now()) {
   const reg = state.registrations.find((r) => r.id === regId);
   if (!reg) return { ok: false, error: 'This registration was already canceled.' };
-  if (!state.myRegs.includes(regId)) return { ok: false, error: 'Only registrations made on this device can be canceled here. Ask staff at the event.' };
+  const owned = (state.myRegs || []).includes(regId) || (!!deviceId && reg.deviceId === deviceId);
+  if (!owned) return { ok: false, error: 'Only registrations made on this device can be canceled here. Ask staff at the event.' };
   if (reg.checkedInAt) return { ok: false, error: 'You’re already checked in, so this registration can’t be canceled.' };
   const occ = state.occurrences.find((o) => o.id === reg.occurrenceId);
   if (occ && `${occ.date}T${occ.end}` <= nowStamp(now)) return { ok: false, error: 'This event has ended.' };
   return {
     ok: true, reg,
-    state: { ...state, registrations: state.registrations.filter((r) => r.id !== regId), myRegs: state.myRegs.filter((x) => x !== regId) },
+    state: { ...state, registrations: state.registrations.filter((r) => r.id !== regId), myRegs: (state.myRegs || []).filter((x) => x !== regId) },
   };
+}
+
+/** Mark a schedule-change notice as read (shared data, so it is an action in server mode). */
+export function dismissNotice(state, { noticeId, userId }) {
+  const n = state.notices.find((x) => x.id === noticeId);
+  if (!n || n.userId !== userId) return { ok: false, error: 'Notice not found.' };
+  return { ok: true, state: { ...state, notices: state.notices.map((x) => (x.id === noticeId ? { ...x, read: true } : x)) } };
 }
 
 export const myRegForOcc = (state, occurrenceId) => state.myRegs.map((id) => state.registrations.find((r) => r.id === id)).find((r) => r && r.occurrenceId === occurrenceId);

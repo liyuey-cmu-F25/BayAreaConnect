@@ -51,9 +51,9 @@ export default function ActivityDetail() {
   const select = (oid) => { const p = new URLSearchParams(params); p.set('occ', oid); p.delete('published'); p.delete('canceled'); setParams(p, { replace: true }); setFlash(null); setTimeout(() => focusSoon('edit-h'), 50); };
   const set = (k) => (v) => { setForm((f) => ({ ...f, [k]: v })); if (errors[k]) setErrors((e) => ({ ...e, [k]: undefined })); };
 
-  const save = (e) => {
+  const save = async (e) => {
     e.preventDefault();
-    const res = run(updateOccurrence, { occurrenceId: sel.id, scope, changes: form, userId: user.id });
+    const res = await run(updateOccurrence, { occurrenceId: sel.id, scope, changes: form, userId: user.id });
     if (res.ok) {
       setErrors({});
       setFlash({ tone: 'success', title: `Saved. ${res.changed} date${res.changed === 1 ? '' : 's'} updated${scope === 'this' ? '; all other dates are unchanged' : ''}.`, text: res.notified ? `${res.notified} assigned volunteer${res.notified === 1 ? ' was' : 's were'} sent a schedule-change notice.` : 'No assigned volunteers needed a notice.' });

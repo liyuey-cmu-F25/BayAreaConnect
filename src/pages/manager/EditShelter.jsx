@@ -54,9 +54,9 @@ export default function EditShelter() {
   const err = (k) => errors[k];
   const overnight = form.closes < form.opens;
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-    const res = run(saveShelter, { shelterId: shelter?.id, form, userId: user.id });
+    const res = await run(saveShelter, { shelterId: shelter?.id, form, userId: user.id });
     if (res.ok) {
       setErrors({}); setGuard(null);
       if (res.created) { nav(`/manage/shelter/${res.shelter.id}?created=1`, { replace: true }); return; }

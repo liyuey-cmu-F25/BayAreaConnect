@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { CalendarDays, MapPin, Users, Filter, CalendarClock } from 'lucide-react';
 import { useStore } from '../../lib/store.jsx';
-import { findShifts, shiftView, signUp, validateShiftFilters, STAFFING_RULES } from '../../lib/rules.js';
+import { findShifts, shiftView, signUp, dismissNotice, validateShiftFilters, STAFFING_RULES } from '../../lib/rules.js';
 import { laParts, addDays, fmtDay, fmtRange, fmtStamp } from '../../lib/time.js';
 import { Accordion, Alert, Chip, Empty, Fresh, TextField } from '../../components/ui.jsx';
 
@@ -15,10 +15,10 @@ export function openingsChip(v) {
 }
 
 export function Notices() {
-  const { state, user, update } = useStore();
+  const { state, user, run } = useStore();
   const mine = state.notices.filter((n) => n.userId === user.id && !n.read);
   if (!mine.length) return null;
-  const dismiss = (id) => update((s) => ({ ...s, notices: s.notices.map((n) => (n.id === id ? { ...n, read: true } : n)) }));
+  const dismiss = (id) => run(dismissNotice, { noticeId: id, userId: user.id });
   return (
     <div className="stack" style={{ gap: 10 }} aria-label="Schedule updates">
       {mine.map((n) => {
@@ -63,8 +63,8 @@ export default function VolunteerHome() {
   const [flash, setFlash] = useState(loc.state?.withdrew || null);
   const today = laParts(now).date;
   // Undo a withdrawal (heuristic evaluation: Jun)
-  const undoWithdraw = () => {
-    const res = run(signUp, { shiftId: flash.shiftId, userId: user.id, note: flash.note });
+  const undoWithdraw = async () => {
+    const res = await run(signUp, { shiftId: flash.shiftId, userId: user.id, note: flash.note });
     setFlash(res.ok ? { done: true, title: flash.title } : { ...flash, error: res.error });
     navTo('.', { replace: true, state: null });
   };

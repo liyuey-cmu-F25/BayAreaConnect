@@ -26,8 +26,8 @@ export default function MyShift() {
   const isNew = params.get('new') === '1';
   const others = v.assignedCount - 1;
 
-  const doWithdraw = () => {
-    const res = run(withdraw, { shiftId: id, userId: user.id });
+  const doWithdraw = async () => {
+    const res = await run(withdraw, { shiftId: id, userId: user.id });
     if (res.ok) nav('/volunteer', { state: { withdrew: { shiftId: id, title: v.title, note: asg.note, when: `${fmtDate(v.date)} · ${fmtRange(v.start, v.end)}` } } });
     else setErr(res.error);
   };
