@@ -100,7 +100,7 @@ describe('STY-18/19 shelters', () => {
   it('publishes valid changes with manager name and time', () => {
     const s = fresh(); const sh = s.shelters.find((x) => x.id === 'sh-harbor');
     const r = saveShelter(s, { shelterId: sh.id, form: { ...shelterToForm(sh), availableBeds: '12', closes: '22:00' }, userId: 'u-elena' }, NOW);
-    expect(r.ok).toBe(true); expect(r.shelter).toMatchObject({ availableBeds: 12, updatedBy: 'Elena Ruiz', updatedAt: NOW });
+    expect(r.ok).toBe(true); expect(r.shelter).toMatchObject({ availableBeds: 12, updatedBy: 'Sophia Ruiz', updatedAt: NOW });
     expect(r.shelter.intake.closes).toBe('22:00');
   });
   it('rejects invalid entries and leaves the listing unchanged', () => {

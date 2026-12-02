@@ -14,8 +14,8 @@ Open the live link on a phone or a laptop. You don't need to sign in to browse.
 | Role | How to get there | What to try |
 |---|---|---|
 | Guest / person seeking help | Just open the app | **Shelters**: search `94607`, `Oakland` or `Harbor House` and try the filters. **Events**: pick a type or dates, open an event, register with a preferred name, then cancel it from **Saved**. **Help** explains the labels |
-| Volunteer (Maya Chen) | Account menu (top right) → **Sign in** → *Continue as Maya* | **Shifts**: read the schedule-change notice, filter shifts, open *Donation sorting* → **Sign up**. **Check-in**: open today's event, search `Jamie`, **Check in participant** |
-| Manager (Elena Ruiz, Harbor House Outreach) | Sign in → *Continue as Elena* | **Quick update** beds on the Overview, or **Edit shelter information** to change hours, then **Save & publish changes** or **Discard unsaved changes**. **Create new event**: enter details → schedule → **Publish recurring activity**. **Activities → Manage dates → Edit** one date |
+| Volunteer (Emma Chen) | Account menu (top right) → **Sign in** → *Continue as Emma* | **Shifts**: read the schedule-change notice, filter shifts, open *Donation sorting* → **Sign up**. **Check-in**: open today's event, search `Jamie`, **Check in participant** |
+| Manager (Sophia Ruiz, Harbor House Outreach) | Sign in → *Continue as Sophia* | **Quick update** beds on the Overview, or **Edit shelter information** to change hours, then **Save & publish changes** or **Discard unsaved changes**. **Create new event**: enter details → schedule → **Publish recurring activity**. **Activities → Manage dates → Edit** one date |
 | Manager of another provider (Sam Okafor) | Sign in → *Continue as Sam* | Shows the "approved managers only" rule: Sam can't edit Harbor House |
 
 **Demo tools** (account menu): **Simulate connection loss** shows saved results with their sync time (Story STY-6). **Reset demo data** restores the starting data.

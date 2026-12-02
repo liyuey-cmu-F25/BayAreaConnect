@@ -117,7 +117,7 @@ try {
 
   /* ---------------- volunteer ---------------- */
   await go('#/volunteer', 'u-maya');
-  check('volunteer home loads (shifts, filters)', (await has('Hello, Maya')) && (await has('Find a shift')));
+  check('volunteer home loads (shifts, filters)', (await has('Hello, Emma')) && (await has('Find a shift')));
   await go('#/volunteer/shift/sf-donation', 'u-maya');
   await fillLabel('Note to manager', 'E2E test'); await click('Sign up', { exact: true }); await sleep(800);
   s = await api.state();

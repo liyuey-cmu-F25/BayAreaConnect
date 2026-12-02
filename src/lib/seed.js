@@ -3,7 +3,7 @@
 import { laParts, addDays, dow, laToMs } from './time.js';
 
 const H = 3600000, M = 60000;
-export const SEED_VERSION = 11;
+export const SEED_VERSION = 12;
 
 export function buildSeed(now = Date.now()) {
   const today = laParts(now).date;
@@ -13,8 +13,8 @@ export function buildSeed(now = Date.now()) {
   const todayAgo = (mins) => now - Math.min(mins, Math.max(minsSinceMidnight - 5, 1)) * M;
 
   const users = [
-    { id: 'u-maya', name: 'Maya Chen', first: 'Maya', initials: 'MC', role: 'volunteer' },
-    { id: 'u-elena', name: 'Elena Ruiz', first: 'Elena', initials: 'ER', role: 'manager', providerId: 'p-harbor' },
+    { id: 'u-maya', name: 'Emma Chen', first: 'Emma', initials: 'EC', role: 'volunteer' },
+    { id: 'u-elena', name: 'Sophia Ruiz', first: 'Sophia', initials: 'SR', role: 'manager', providerId: 'p-harbor' },
     { id: 'u-sam', name: 'Sam Okafor', first: 'Sam', initials: 'SO', role: 'manager', providerId: 'p-southbay' },
     // other volunteers (already staffed shifts)
     { id: 'u-v2', name: 'Jordan Lee', first: 'Jordan', initials: 'JL', role: 'volunteer' },
@@ -30,7 +30,7 @@ export function buildSeed(now = Date.now()) {
 
   const sh = (o) => ({ serviceType: 'Emergency shelter', access: '', notes: '', ...o });
   const shelters = [
-    sh({ id: 'sh-harbor', providerId: 'p-harbor', name: 'Harbor House Shelter', street: '240 Harbor Way', city: 'Oakland', zip: '94607', lat: 37.7990, lng: -122.2790, phone: '(510) 555-0142', intake: { days: 'Every day', opens: '08:00', closes: '20:00' }, totalBeds: 40, availableBeds: 8, status: 'open', updatedAt: todayAgo(130), updatedBy: 'Elena Ruiz', access: 'Adults 18+. No ID needed. Step-free entry. Pets under 30 lb welcome.', notes: 'Side gate sticks—please ring the bell. We can store one bag. Ask staff about a lower bunk if stairs are difficult.' }),
+    sh({ id: 'sh-harbor', providerId: 'p-harbor', name: 'Harbor House Shelter', street: '240 Harbor Way', city: 'Oakland', zip: '94607', lat: 37.7990, lng: -122.2790, phone: '(510) 555-0142', intake: { days: 'Every day', opens: '08:00', closes: '20:00' }, totalBeds: 40, availableBeds: 8, status: 'open', updatedAt: todayAgo(130), updatedBy: 'Sophia Ruiz', access: 'Adults 18+. No ID needed. Step-free entry. Pets under 30 lb welcome.', notes: 'Side gate sticks—please ring the bell. We can store one bag. Ask staff about a lower bunk if stairs are difficult.' }),
     sh({ id: 'sh-stmary', providerId: 'p-eastbay', name: "St. Mary's Haven", street: '925 Brush St', city: 'Oakland', zip: '94607', lat: 37.8060, lng: -122.2760, phone: '(510) 555-0177', intake: { days: 'Every day', opens: '17:00', closes: '22:00' }, totalBeds: 30, availableBeds: 3, status: 'limited', updatedAt: now - 20 * H, updatedBy: 'Front desk', access: 'Adults 50+ given priority. ID helpful but not required.', notes: 'Hot dinner at 6:30 PM for guests.' }),
     sh({ id: 'sh-lakeside', providerId: 'p-eastbay', serviceType: "Women's shelter", name: "Lakeside Women's Shelter", street: '1520 Lakeshore Ave', city: 'Oakland', zip: '94606', lat: 37.8010, lng: -122.2470, phone: '(510) 555-0119', intake: { days: 'Every day', opens: '16:00', closes: '21:00' }, totalBeds: 24, availableBeds: 0, status: 'full', updatedAt: todayAgo(40), updatedBy: 'Front desk', access: 'Women and children. Confidential location support available.', notes: 'Waitlist opens at 4:00 PM. Call for a callback.' }),
     sh({ id: 'sh-westoak', providerId: 'p-eastbay', serviceType: 'Navigation center', name: 'West Oakland Navigation Center', street: '3050 Mandela Pkwy', city: 'Oakland', zip: '94608', lat: 37.8230, lng: -122.2870, phone: '(510) 555-0160', intake: { days: 'Weekdays', opens: '09:00', closes: '17:00' }, totalBeds: 60, availableBeds: null, status: 'open', updatedAt: todayAgo(200), updatedBy: 'Case manager', access: 'Referral helpful. Couples and partners welcome.', notes: 'Bed count changes during the day. Call for current beds.' }),
@@ -77,12 +77,12 @@ export function buildSeed(now = Date.now()) {
       const date = d(i);
       if (!a.days.includes(dow(date))) continue;
       const id = `oc-${a.id.slice(3)}-${i < 0 ? 'm' : ''}${Math.abs(i)}`;
-      occurrences.push({ id, activityId: a.id, date, start: a.start, end: a.end, siteId: a.siteId, capacity: a.capacity, volunteerSlots: a.volunteerSlots, status: 'published', cancelReason: '', comment: '', updatedAt: todayAgo(240), updatedBy: a.providerId === 'p-harbor' ? 'Elena Ruiz' : 'Staff' });
-      shifts.push({ id: `sf-${id.slice(3)}`, occurrenceId: id, providerId: a.providerId, title: `${a.title} check-in`, managerName: a.providerId === 'p-harbor' ? 'Elena Ruiz' : a.providerId === 'p-southbay' ? 'Sam Okafor' : 'Dana Brooks', responsibilities: `Welcome guests, find their registration and manually check them in for ${a.title}. Ask the manager for help with walk-ins.`, arrival: 'Arrive 10 minutes early. Brief orientation provided; no prior experience needed. Keep attendee names private. A seated check-in station is available.', checkin: true, updatedAt: now - 3 * 24 * H });
+      occurrences.push({ id, activityId: a.id, date, start: a.start, end: a.end, siteId: a.siteId, capacity: a.capacity, volunteerSlots: a.volunteerSlots, status: 'published', cancelReason: '', comment: '', updatedAt: todayAgo(240), updatedBy: a.providerId === 'p-harbor' ? 'Sophia Ruiz' : 'Staff' });
+      shifts.push({ id: `sf-${id.slice(3)}`, occurrenceId: id, providerId: a.providerId, title: `${a.title} check-in`, managerName: a.providerId === 'p-harbor' ? 'Sophia Ruiz' : a.providerId === 'p-southbay' ? 'Sam Okafor' : 'Dana Brooks', responsibilities: `Welcome guests, find their registration and manually check them in for ${a.title}. Ask the manager for help with walk-ins.`, arrival: 'Arrive 10 minutes early. Brief orientation provided; no prior experience needed. Keep attendee names private. A seated check-in station is available.', checkin: true, updatedAt: now - 3 * 24 * H });
     }
   });
 
-  // Featured event for the demo = today's lunch before 1 PM, otherwise today's dinner, so Maya's
+  // Featured event for the demo = today's lunch before 1 PM, otherwise today's dinner, so Emma's
   // check-in work is always on a live event. It was changed this morning (schedule-change notice) and is nearly full.
   const featuredAct = minsSinceMidnight < 13 * 60 ? 'ac-lunch' : 'ac-hhdinner';
   const lunchToday = occurrences.find((o) => o.activityId === featuredAct && o.date === today);
@@ -90,21 +90,21 @@ export function buildSeed(now = Date.now()) {
   const [fh, fm] = lunchToday.start.split(':').map(Number);
   const was = `${((fh % 12) || 12)}:${String(fm + 30).padStart(2, '0')} ${fh >= 12 ? 'PM' : 'AM'}`;
   const is = `${((fh % 12) || 12)}:${String(fm).padStart(2, '0')} ${fh >= 12 ? 'PM' : 'AM'}`;
-  lunchToday.updatedAt = todayAgo(150); lunchToday.updatedBy = 'Elena Ruiz';
+  lunchToday.updatedAt = todayAgo(150); lunchToday.updatedBy = 'Sophia Ruiz';
   // One canceled breakfast in the future (shows "Canceled" and registration closed)
   const nextBreakfasts = occurrences.filter((o) => o.activityId === 'ac-breakfast' && o.date > today);
-  if (nextBreakfasts[1]) Object.assign(nextBreakfasts[1], { status: 'canceled', cancelReason: 'Kitchen maintenance', comment: 'Kitchen maintenance', updatedBy: 'Elena Ruiz' });
+  if (nextBreakfasts[1]) Object.assign(nextBreakfasts[1], { status: 'canceled', cancelReason: 'Kitchen maintenance', comment: 'Kitchen maintenance', updatedBy: 'Sophia Ruiz' });
 
   // Standalone volunteer shifts (not tied to an event)
   const nextDow = (target) => { for (let i = 1; i <= 7; i += 1) if (dow(d(i)) === target) return d(i); return d(1); };
   shifts.push(
-    { id: 'sf-donation', occurrenceId: null, providerId: 'p-harbor', title: 'Donation sorting', date: nextDow(4), start: '14:00', end: '16:00', siteId: 'site-sh-harbor', slots: 4, managerName: 'Elena Ruiz', responsibilities: 'Sort donated supplies and prepare items for distribution. Ask Elena where each category belongs.', arrival: 'Arrive 10 minutes early. Brief orientation provided; no prior experience needed. Ask Elena about seating or other accessibility needs.', place: 'Supply room', checkin: false, status: 'published', updatedAt: now - 2 * 24 * H },
-    { id: 'sf-intake', occurrenceId: null, providerId: 'p-harbor', title: 'Evening intake desk', date: nextDow(5), start: '18:00', end: '21:00', siteId: 'site-sh-harbor', slots: 2, managerName: 'Elena Ruiz', responsibilities: 'Greet guests arriving for the night, explain house rules and hand out bedding.', arrival: 'Arrive 15 minutes early for a handoff from the day team.', place: 'Front desk', checkin: false, status: 'published', updatedAt: now - 2 * 24 * H },
+    { id: 'sf-donation', occurrenceId: null, providerId: 'p-harbor', title: 'Donation sorting', date: nextDow(4), start: '14:00', end: '16:00', siteId: 'site-sh-harbor', slots: 4, managerName: 'Sophia Ruiz', responsibilities: 'Sort donated supplies and prepare items for distribution. Ask Sophia where each category belongs.', arrival: 'Arrive 10 minutes early. Brief orientation provided; no prior experience needed. Ask Sophia about seating or other accessibility needs.', place: 'Supply room', checkin: false, status: 'published', updatedAt: now - 2 * 24 * H },
+    { id: 'sf-intake', occurrenceId: null, providerId: 'p-harbor', title: 'Evening intake desk', date: nextDow(5), start: '18:00', end: '21:00', siteId: 'site-sh-harbor', slots: 2, managerName: 'Sophia Ruiz', responsibilities: 'Greet guests arriving for the night, explain house rules and hand out bedding.', arrival: 'Arrive 15 minutes early for a handoff from the day team.', place: 'Front desk', checkin: false, status: 'published', updatedAt: now - 2 * 24 * H },
     { id: 'sf-pantry', occurrenceId: null, providerId: 'p-eastbay', title: 'Pantry restock', date: d(2), start: '09:00', end: '11:00', siteId: 'site-sh-stmary', slots: 3, managerName: 'Dana Brooks', responsibilities: 'Unload the food delivery and restock shelves. Some lifting (up to 20 lb).', arrival: 'Wear closed-toe shoes. Enter by the side door.', place: 'Pantry', checkin: false, status: 'published', updatedAt: now - 30 * H },
     { id: 'sf-inventory', occurrenceId: null, providerId: 'p-southbay', title: 'Warehouse inventory', date: d(3), start: '10:00', end: '13:00', siteId: 'site-sh-riverside', slots: 5, managerName: 'Sam Okafor', responsibilities: 'Count and label donated items using a simple checklist.', arrival: 'Check in with Sam at the loading dock.', place: 'Warehouse', checkin: false, status: 'published', updatedAt: now - 30 * H },
   );
 
-  // Assignments: Maya on today's lunch check-in (3 of 3 staffed). Intake desk is full.
+  // Assignments: Emma on today's lunch check-in (3 of 3 staffed). Intake desk is full.
   const lunchShift = shifts.find((s) => s.occurrenceId === lunchToday.id);
   const assignments = [
     { id: 'as-1', shiftId: lunchShift.id, userId: 'u-maya', note: '', createdAt: now - 4 * 24 * H },
@@ -132,7 +132,7 @@ export function buildSeed(now = Date.now()) {
   const notices = [{
     id: 'nt-seed', userId: 'u-maya', occurrenceId: lunchToday.id, title: 'Schedule change · Please review',
     text: `${featuredTitle} check-in today now starts at ${is}, not ${was}. Same place: Harbor House, 240 Harbor Way.`,
-    by: 'Elena Ruiz', createdAt: todayAgo(150), read: false,
+    by: 'Sophia Ruiz', createdAt: todayAgo(150), read: false,
   }];
 
   const base = {
@@ -187,7 +187,7 @@ export function withSampleParticipants(state, now = Date.now()) {
     const needAttendance = own.length > 0 && own.every((r) => r.id.startsWith('rg-u-') && !r.checkedInAt);
     if (!needVols && !needRegs && !needAttendance) continue;
     // Volunteers: all slots filled on most days, one short on some (max 4 sample volunteers)
-    // (Maya, the demo volunteer, isn't put on today's ended dates so her check-in list stays focused.)
+    // (Emma, the demo volunteer, isn't put on today's ended dates so her check-in list stays focused.)
     const pool = o.date === today ? VOLUNTEERS.filter((u) => u !== 'u-maya') : VOLUNTEERS;
     const wantVol = Math.min(pool.length, Math.max(1, o.volunteerSlots - (h % 4 === 0 ? 1 : 0)));
     const vols = [];
