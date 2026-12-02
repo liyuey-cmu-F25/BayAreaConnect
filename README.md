@@ -84,3 +84,6 @@ src/
 - **Check-in** opens only on the event day; mistaken check-ins can be undone the same day. Walk-ins (people who didn't register) can't be added yet.
 - **Registrations** can be canceled only on the device where they were made.
 - A map view, languages other than English, and the provider partner/team sections in the style guide's navbar are not part of the first increment.
+
+## AI usage
+AI (Claude Code) was used to build this increment. See [AI_USAGE.md](AI_USAGE.md) for the prompts, the chat history and which parts of the AI output were used, revised or ignored.
