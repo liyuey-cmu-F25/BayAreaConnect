@@ -533,7 +533,10 @@ export function deleteShelter(state, { shelterId, userId }) {
   const s = state.shelters.find((x) => x.id === shelterId);
   if (!s) return { ok: false, error: 'This shelter was already deleted.' };
   if (!canManage(userById(state, userId), s.providerId)) return { ok: false, error: 'Only approved managers for this provider can delete this shelter.' };
-  return { ok: true, shelter: s, state: { ...state, shelters: state.shelters.filter((x) => x.id !== shelterId) } };
+  // Remove its location too, unless an activity or shift still uses it.
+  const siteId = `site-${shelterId}`;
+  const inUse = state.activities.some((x) => x.siteId === siteId) || state.occurrences.some((x) => x.siteId === siteId) || state.shifts.some((x) => x.siteId === siteId);
+  return { ok: true, shelter: s, state: { ...state, shelters: state.shelters.filter((x) => x.id !== shelterId), sites: inUse ? state.sites : state.sites.filter((x) => x.id !== siteId) } };
 }
 
 /**

@@ -214,6 +214,13 @@ describe('Create / update / delete for shelters, events and shifts', () => {
     expect(r.ok).toBe(true); expect(r.state.shelters.some((x) => x.id === 'sh-harbor')).toBe(false);
     expect(r.state.sites.some((x) => x.id === 'site-sh-harbor')).toBe(true); // activities keep their location
   });
+  it('removes an unused location together with a deleted shelter', () => {
+    const s = fresh();
+    const c = saveShelter(s, { shelterId: null, userId: 'u-elena', form: { ...shelterToForm(null), name: 'Temp Shelter', street: '1 Test St', city: 'Oakland', zip: '94607', phone: '5105550000', totalBeds: '5', availableBeds: '1' } }, NOW);
+    const d = deleteShelter(c.state, { shelterId: c.shelter.id, userId: 'u-elena' });
+    expect(d.state.sites.some((x) => x.id === `site-${c.shelter.id}`)).toBe(false);
+    expect(d.state.sites.length).toBe(s.sites.length);
+  });
   it('refuses to delete an event while people are registered for upcoming dates', () => {
     const r = deleteActivity(fresh(), { activityId: 'ac-breakfast', userId: 'u-elena' });
     expect(r).toMatchObject({ ok: false, reason: 'registrations' });
