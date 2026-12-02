@@ -168,7 +168,10 @@ export function saveShelter(state, { shelterId, form, userId }, now = Date.now()
   if (existing && (existing.city !== record.city || existing.zip !== record.zip)) { record.lat = place.lat + 0.004; record.lng = place.lng - 0.004; }
   const shelters = existing ? state.shelters.map((s) => (s.id === existing.id ? record : s)) : [...state.shelters, record];
   // A shelter's address is also a location where its provider can hold activities.
-  const site = { id: `site-${record.id}`, providerId, name: record.name, street: record.street, city: record.city, zip: record.zip, lat: record.lat, lng: record.lng };
+  const oldSite = state.sites.find((x) => x.id === `site-${record.id}`);
+  // Keep the location's display name (e.g. "Harbor House") unless the shelter itself was renamed.
+  const siteName = oldSite && existing && existing.name === record.name ? oldSite.name : record.name;
+  const site = { id: `site-${record.id}`, providerId, name: siteName, street: record.street, city: record.city, zip: record.zip, lat: record.lat, lng: record.lng };
   const sites = state.sites.some((x) => x.id === site.id) ? state.sites.map((x) => (x.id === site.id ? site : x)) : existing ? state.sites : [...state.sites, site];
   return { ok: true, state: { ...state, shelters, sites }, shelter: record, created: !existing };
 }

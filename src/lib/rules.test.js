@@ -108,6 +108,11 @@ describe('STY-18/19 shelters', () => {
     expect(r.ok).toBe(false); expect(Object.keys(r.errors)).toEqual(expect.arrayContaining(['availableBeds', 'zip', 'phone']));
     expect(r.state).toBeUndefined();
   });
+  it('saving a shelter keeps its event location name', () => {
+    const s = fresh(); const sh = s.shelters.find((x) => x.id === 'sh-harbor');
+    const r = saveShelter(s, { shelterId: sh.id, form: { ...shelterToForm(sh), availableBeds: '7' }, userId: 'u-elena' }, NOW);
+    expect(r.state.sites.find((x) => x.id === 'site-sh-harbor').name).toBe('Harbor House');
+  });
   it('only approved managers can edit', () => {
     const s = fresh(); const sh = s.shelters.find((x) => x.id === 'sh-harbor');
     expect(saveShelter(s, { shelterId: sh.id, form: shelterToForm(sh), userId: 'u-sam' }, NOW).ok).toBe(false);

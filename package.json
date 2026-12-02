@@ -11,7 +11,8 @@
     "server": "node server/index.js",
     "start": "node server/index.js",
     "test:server": "node --test server/server.test.js",
-    "test:supabase": "node server/supabase-check.mjs"
+    "test:supabase": "node server/supabase-check.mjs",
+    "test:remote": "node e2e/remote-check.mjs"
   },
   "dependencies": {
     "lucide-react": "0.460.0",
