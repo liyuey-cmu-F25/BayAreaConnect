@@ -4,9 +4,9 @@
 // overnight confirmation, confirmed discard with visible feedback, and a leave-without-saving prompt.
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Lock, Save, Undo2, ChevronDown, ChevronUp } from 'lucide-react';
+import { Lock, Save, Undo2, ChevronDown, ChevronUp, Trash2 } from 'lucide-react';
 import { useStore } from '../../lib/store.jsx';
-import { canManage, providerName, saveShelter, shelterToForm, INTAKE_DAYS, SHELTER_STATUS, SHELTER_TYPES, SHELTER_TAGS } from '../../lib/rules.js';
+import { canManage, deleteShelter, providerName, saveShelter, shelterToForm, INTAKE_DAYS, SHELTER_STATUS, SHELTER_TYPES, SHELTER_TAGS } from '../../lib/rules.js';
 import { fmtStamp, fmtTime, TIME_OPTIONS } from '../../lib/time.js';
 import { PLACES } from '../../lib/geo.js';
 import { Alert, Empty, ErrorSummary, Field, SelectField, TextArea, TextField, focusSoon } from '../../components/ui.jsx';
@@ -41,6 +41,7 @@ export default function EditShelter() {
   const [flash, setFlash] = useState(params.get('created') ? { tone: 'success', title: 'Shelter published.', text: 'It now appears in Find shelters.' } : null);
   const [open, setOpen] = useState({ listing: !shelter, intake: !shelter });
   const [askDiscard, setAskDiscard] = useState(false);
+  const [askDelete, setAskDelete] = useState(false);
   useEffect(() => { setForm(saved); }, [saved]);
 
   const dirty = JSON.stringify(form) !== JSON.stringify(saved);
@@ -156,6 +157,16 @@ export default function EditShelter() {
           </div>
         )}
         {!shelter && <Link className="btn btn-outline" to="/manage/shelters">Cancel</Link>}
+        {shelter && !askDelete && <button type="button" className="btn btn-ghost" style={{ color: '#a13924' }} onClick={() => setAskDelete(true)}><Trash2 className="i" aria-hidden="true" />Delete shelter</button>}
+        {shelter && askDelete && (
+          <div className="card panel stack" role="group" aria-label="Confirm delete" style={{ borderColor: '#efc3b5', gap: 10 }}>
+            <p style={{ margin: 0 }}><b>Delete {shelter.name}?</b> It disappears from Find shelters for everyone right away. This can't be undone.</p>
+            <div className="btn-pair">
+              <button type="button" className="btn btn-danger btn-sm" onClick={async () => { const res = await run(deleteShelter, { shelterId: shelter.id, userId: user.id }); if (res.ok) { setGuard(null); nav('/manage/shelters', { state: { flash: `${shelter.name} was deleted.` } }); } else { setAskDelete(false); setFlash({ tone: 'error', title: res.error, text: '' }); } }}>Yes, delete</button>
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => setAskDelete(false)}>Keep it</button>
+            </div>
+          </div>
+        )}
         {dirty && <p className="hint" role="status" style={{ textAlign: 'center' }}>You have unsaved changes. The public listing shows the last published version.</p>}
         {flash && (flash.title === 'Changes discarded.' || flash.title === 'Changes published.') && <p className="hint" role="status" style={{ textAlign: 'center', color: '#2f6b45', fontWeight: 600 }}>{flash.title}</p>}
       </div>

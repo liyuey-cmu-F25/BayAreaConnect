@@ -522,5 +522,127 @@ export function updateOccurrence(state, { occurrenceId, scope, changes, userId }
   return { ok: true, changed: targets.size, notified: notices.length, state: { ...state, occurrences, notices: [...notices, ...state.notices] } };
 }
 
+
+/* ------------------------------------------------------------------ deletes & manager shift management */
+
+const noticeFor = (state, userIds, { title, text, by, occurrenceId = null, shiftId = null }, now) =>
+  userIds.map((u) => ({ id: uid('nt'), userId: u, occurrenceId, shiftId, title, text, by, createdAt: now, read: false }));
+
+/** Delete a shelter (approved managers only). Its address stays available for existing activities. */
+export function deleteShelter(state, { shelterId, userId }) {
+  const s = state.shelters.find((x) => x.id === shelterId);
+  if (!s) return { ok: false, error: 'This shelter was already deleted.' };
+  if (!canManage(userById(state, userId), s.providerId)) return { ok: false, error: 'Only approved managers for this provider can delete this shelter.' };
+  return { ok: true, shelter: s, state: { ...state, shelters: state.shelters.filter((x) => x.id !== shelterId) } };
+}
+
+/**
+ * Delete an activity (event) with all its dates and their volunteer shifts.
+ * Refused while people are registered for an upcoming date: cancel those dates instead so registrants see it.
+ * Volunteers signed up for upcoming dates get a notice.
+ */
+export function deleteActivity(state, { activityId, userId }, now = Date.now()) {
+  const act = state.activities.find((a) => a.id === activityId);
+  if (!act) return { ok: false, error: 'This activity was already deleted.' };
+  const user = userById(state, userId);
+  if (!canManage(user, act.providerId)) return { ok: false, error: 'Only approved managers for this provider can delete this activity.' };
+  const ns = nowStamp(now);
+  const occs = state.occurrences.filter((o) => o.activityId === activityId);
+  const occIds = new Set(occs.map((o) => o.id));
+  const upcomingRegs = state.registrations.filter((r) => occIds.has(r.occurrenceId) && (() => { const o = occs.find((x) => x.id === r.occurrenceId); return o.status === 'published' && `${o.date}T${o.end}` > ns; })());
+  if (upcomingRegs.length) return { ok: false, reason: 'registrations', error: `${upcomingRegs.length} ${upcomingRegs.length === 1 ? 'person is' : 'people are'} registered for upcoming dates. Cancel those dates instead, so they can see the change.` };
+  const shiftIds = new Set(state.shifts.filter((sh) => occIds.has(sh.occurrenceId)).map((sh) => sh.id));
+  const upcomingShiftIds = new Set(state.shifts.filter((sh) => shiftIds.has(sh.id) && (() => { const o = occs.find((x) => x.id === sh.occurrenceId); return `${o.date}T${o.start}` > ns; })()).map((sh) => sh.id));
+  const vols = [...new Set(state.assignments.filter((a) => upcomingShiftIds.has(a.shiftId)).map((a) => a.userId))];
+  const notices = noticeFor(state, vols, { title: 'Shift removed · Please review', text: `${act.title} was removed from the schedule, so your upcoming check-in shift for it is canceled. You don't need to come.`, by: user.name }, now);
+  return {
+    ok: true, removedDates: occs.length, notified: notices.length,
+    state: {
+      ...state,
+      activities: state.activities.filter((a) => a.id !== activityId),
+      occurrences: state.occurrences.filter((o) => !occIds.has(o.id)),
+      shifts: state.shifts.filter((sh) => !shiftIds.has(sh.id)),
+      assignments: state.assignments.filter((a) => !shiftIds.has(a.shiftId)),
+      registrations: state.registrations.filter((r) => !occIds.has(r.occurrenceId)),
+      notices: [...notices, ...state.notices.filter((n) => !occIds.has(n.occurrenceId))],
+    },
+  };
+}
+
+export const shiftToForm = (sh) => ({
+  title: sh?.title || '', siteId: sh?.siteId || '', place: sh?.place || '', date: sh?.date || '', start: sh?.start || '', end: sh?.end || '',
+  slots: sh ? String(sh.slots) : '', responsibilities: sh?.responsibilities || '', arrival: sh?.arrival || '',
+});
+
+/** Validation for manager-created (standalone) shifts. */
+export function validateShift(state, f, now = Date.now(), { assigned = 0, providerId } = {}) {
+  const e = {};
+  const t = clean(f.title);
+  if (!t) e.title = 'Enter a shift title.'; else if (t.length < 3 || t.length > 60) e.title = 'Use 3 to 60 characters.';
+  const site = siteById(state, f.siteId);
+  if (!site) e.siteId = 'Choose where the shift happens.'; else if (providerId && site.providerId !== providerId) e.siteId = 'Choose one of your provider’s locations.';
+  if (clean(f.place).length > 40) e.place = 'Keep this under 40 characters.';
+  if (!isDate(f.date)) e.date = 'Choose a date.'; else if (f.date < laParts(now).date) e.date = 'Choose today or a future date.';
+  if (!isTime(f.start)) e.start = 'Choose a start time.';
+  if (!isTime(f.end)) e.end = 'Choose an end time.';
+  if (isTime(f.start) && isTime(f.end) && toMin(f.end) <= toMin(f.start)) e.end = 'End time must be after the start time.';
+  if (!e.date && isTime(f.start) && `${f.date}T${f.start}` <= nowStamp(now)) e.start = 'This time has already passed.';
+  if (!isInt(f.slots) || +f.slots < 1) e.slots = 'Enter how many volunteers you need (1 or more).';
+  else if (+f.slots > 50) e.slots = 'Enter 50 or fewer.';
+  else if (+f.slots < assigned) e.slots = `${assigned} volunteers already signed up. Openings can't be lower than that.`;
+  const r = clean(f.responsibilities);
+  if (!r) e.responsibilities = 'Describe what volunteers will do.'; else if (r.length > 400) e.responsibilities = 'Keep this under 400 characters.';
+  if (clean(f.arrival).length > 300) e.arrival = 'Keep this under 300 characters.';
+  return e;
+}
+
+/** Create a standalone volunteer shift (story comment on STY-15: the creation of new shifts must be specified). */
+export function createShift(state, { form, userId }, now = Date.now()) {
+  const user = userById(state, userId);
+  if (!user || user.role !== 'manager') return { ok: false, error: 'Only approved managers can create shifts.' };
+  const errors = validateShift(state, form, now, { providerId: user.providerId });
+  if (Object.keys(errors).length) return { ok: false, errors };
+  const sh = {
+    id: uid('sf'), occurrenceId: null, providerId: user.providerId, title: clean(form.title), siteId: form.siteId, place: clean(form.place),
+    date: form.date, start: form.start, end: form.end, slots: +form.slots, managerName: user.name,
+    responsibilities: clean(form.responsibilities), arrival: clean(form.arrival) || DEFAULT_ARRIVAL, checkin: false, status: 'published', updatedAt: now,
+  };
+  return { ok: true, shift: sh, state: { ...state, shifts: [...state.shifts, sh] } };
+}
+
+/** Edit a standalone shift; assigned volunteers are notified when the date, time or place changes. */
+export function updateShift(state, { shiftId, form, userId }, now = Date.now()) {
+  const sh = state.shifts.find((x) => x.id === shiftId);
+  if (!sh) return { ok: false, error: 'This shift was deleted.' };
+  if (sh.occurrenceId) return { ok: false, error: 'This shift belongs to an event date. Change the event date instead.' };
+  const user = userById(state, userId);
+  if (!canManage(user, sh.providerId)) return { ok: false, error: 'Only approved managers for this provider can change this shift.' };
+  if (`${sh.date}T${sh.start}` <= nowStamp(now)) return { ok: false, error: 'This shift has already started, so it can’t be changed.' };
+  const assignedIds = state.assignments.filter((a) => a.shiftId === shiftId).map((a) => a.userId);
+  const errors = validateShift(state, form, now, { assigned: assignedIds.length, providerId: sh.providerId });
+  if (Object.keys(errors).length) return { ok: false, errors };
+  const next = { ...sh, title: clean(form.title), siteId: form.siteId, place: clean(form.place), date: form.date, start: form.start, end: form.end, slots: +form.slots, responsibilities: clean(form.responsibilities), arrival: clean(form.arrival) || DEFAULT_ARRIVAL, updatedAt: now, managerName: sh.managerName };
+  const moved = next.date !== sh.date || next.start !== sh.start || next.end !== sh.end || next.siteId !== sh.siteId || next.place !== sh.place;
+  const site = siteById(state, next.siteId);
+  const notices = moved ? noticeFor(state, assignedIds, { shiftId, title: 'Schedule change · Please review', text: `${next.title} is now ${fmtDate(next.date)} · ${fmtRange(next.start, next.end)} at ${site?.name}${next.place ? ` · ${next.place}` : ''}. It was ${fmtDate(sh.date)} · ${fmtRange(sh.start, sh.end)}.`, by: user.name }, now) : [];
+  return { ok: true, shift: next, notified: notices.length, state: { ...state, shifts: state.shifts.map((x) => (x.id === shiftId ? next : x)), notices: [...notices, ...state.notices] } };
+}
+
+/** Delete a standalone shift; its sign-ups are removed and those volunteers are notified. */
+export function deleteShift(state, { shiftId, userId }, now = Date.now()) {
+  const sh = state.shifts.find((x) => x.id === shiftId);
+  if (!sh) return { ok: false, error: 'This shift was already deleted.' };
+  if (sh.occurrenceId) return { ok: false, error: 'This shift belongs to an event date. Change the event date’s volunteer slots instead.' };
+  const user = userById(state, userId);
+  if (!canManage(user, sh.providerId)) return { ok: false, error: 'Only approved managers for this provider can delete this shift.' };
+  const vols = state.assignments.filter((a) => a.shiftId === shiftId).map((a) => a.userId);
+  const upcoming = `${sh.date}T${sh.start}` > nowStamp(now);
+  const notices = upcoming ? noticeFor(state, vols, { title: 'Shift canceled · Please review', text: `${sh.title} on ${fmtDate(sh.date)} · ${fmtRange(sh.start, sh.end)} was canceled. You don't need to come.`, by: user.name }, now) : [];
+  return {
+    ok: true, notified: notices.length,
+    state: { ...state, shifts: state.shifts.filter((x) => x.id !== shiftId), assignments: state.assignments.filter((a) => a.shiftId !== shiftId), notices: [...notices, ...state.notices] },
+  };
+}
+
 export const DOW_ORDER = [1, 2, 3, 4, 5, 6, 0];
 export const dowLabel = (i) => DOW[i];

@@ -1,9 +1,9 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Plus, ArrowRight } from 'lucide-react';
 import { useStore } from '../../lib/store.jsx';
 import { providerName, siteById } from '../../lib/rules.js';
 import { DOW, fmtDay, fmtRange, laParts } from '../../lib/time.js';
-import { Empty } from '../../components/ui.jsx';
+import { Alert, Empty } from '../../components/ui.jsx';
 import { TypeTag } from '../../components/icons.jsx';
 
 export function scheduleSummary(sch) {
@@ -15,6 +15,7 @@ export function scheduleSummary(sch) {
 
 export default function Activities() {
   const { state, user, now } = useStore();
+  const flash = useLocation().state?.flash;
   const today = laParts(now).date;
   const acts = state.activities.filter((a) => a.providerId === user.providerId);
   return (
@@ -26,6 +27,7 @@ export default function Activities() {
         </div>
         <Link className="btn btn-primary" to="/manage/activities/new"><Plus className="i" aria-hidden="true" />Create an activity</Link>
       </div>
+      {flash && <Alert tone="success" title={flash} />}
       {state.drafts?.[user.id] && <Link className="btn btn-soft" to="/manage/activities/new">Continue your unpublished draft: “{state.drafts[user.id].details?.title || 'Untitled'}”</Link>}
       {acts.length ? (
         <div className="cards three">

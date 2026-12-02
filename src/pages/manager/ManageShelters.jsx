@@ -1,13 +1,14 @@
 // Provider shelters table (Style Guide §04 table: striped, required "Last updated" column, scrolls in its own box).
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { useStore } from '../../lib/store.jsx';
 import { providerName } from '../../lib/rules.js';
 import { fmtRange } from '../../lib/time.js';
-import { Empty, Fresh, ShelterChip } from '../../components/ui.jsx';
+import { Alert, Empty, Fresh, ShelterChip } from '../../components/ui.jsx';
 
 export default function ManageShelters() {
   const { state, user, now } = useStore();
+  const flash = useLocation().state?.flash;
   const shelters = state.shelters.filter((s) => s.providerId === user.providerId);
   return (
     <div className="stack-lg">
@@ -18,6 +19,7 @@ export default function ManageShelters() {
         </div>
         <Link className="btn btn-primary" to="/manage/shelter/new"><Plus className="i" aria-hidden="true" />Add a shelter</Link>
       </div>
+      {flash && <Alert tone="success" title={flash} />}
       {shelters.length ? (<>
         {/* Phones: stacked cards, nothing hidden off-screen (heuristic evaluation: Samiyah, severity 3) */}
         <ul className="lg mobile-only" aria-label="Your shelters">

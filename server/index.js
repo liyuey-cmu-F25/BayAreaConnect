@@ -42,6 +42,11 @@ export const ACTIONS = {
   publishActivity: rules.publishActivity,
   updateOccurrence: rules.updateOccurrence,
   dismissNotice: rules.dismissNotice,
+  deleteShelter: rules.deleteShelter,
+  deleteActivity: rules.deleteActivity,
+  createShift: rules.createShift,
+  updateShift: rules.updateShift,
+  deleteShift: rules.deleteShift,
 };
 
 export function storeFromEnv({ log = console.log, dbPath } = {}) {

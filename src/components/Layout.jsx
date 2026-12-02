@@ -12,6 +12,7 @@ function navFor(area, user) {
     { to: '/manage', label: 'Overview', Icon: LayoutGrid, match: ['/manage$'] },
     { to: '/manage/shelters', label: 'Shelters', Icon: House, match: ['/manage/shelters', '/manage/shelter'] },
     { to: '/manage/activities', label: 'Activities', Icon: CalendarPlus, match: ['/manage/activities', '/manage/activity'] },
+    { to: '/manage/shifts', label: 'Shifts', Icon: CalendarClock, match: ['/manage/shifts', '/manage/shift'] },
   ];
   // A stable core for everyone (Shelters · Events · Saved); volunteers add their own tabs (heuristic evaluation: Jun).
   const core = [

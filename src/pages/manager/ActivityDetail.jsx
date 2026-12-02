@@ -1,9 +1,9 @@
 // STY-22 result (published occurrences), STY-23 (change one occurrence), STY-24 (volunteers get notices).
 import { useEffect, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { Save, Lock } from 'lucide-react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Save, Lock, Trash2 } from 'lucide-react';
 import { useStore } from '../../lib/store.jsx';
-import { canManage, futureSiblings, occView, providerName, shiftView, siteById, updateOccurrence } from '../../lib/rules.js';
+import { canManage, deleteActivity, futureSiblings, occView, providerName, shiftView, siteById, updateOccurrence } from '../../lib/rules.js';
 import { fmtDate, fmtRange, fmtStamp, TIME_OPTIONS } from '../../lib/time.js';
 import { Accordion, Alert, Chip, Empty, ErrorSummary, Seg, SelectField, TextArea, TextField, focusSoon } from '../../components/ui.jsx';
 import { TypeTag } from '../../components/icons.jsx';
@@ -28,6 +28,9 @@ export default function ActivityDetail() {
   const [form, setForm] = useState(null);
   const [errors, setErrors] = useState({});
   const [flash, setFlash] = useState(null);
+  const [askDelete, setAskDelete] = useState(false);
+  const [delErr, setDelErr] = useState('');
+  const nav = useNavigate();
   const sel = selId ? state.occurrences.find((o) => o.id === selId) : null;
 
   useEffect(() => {
@@ -134,6 +137,19 @@ export default function ActivityDetail() {
           <Accordion title={`Past and started dates (${past.length})`}>
             <div className="lg">{past.map((o) => renderOcc(o))}</div>
           </Accordion>
+        )}
+      </section>
+
+      <section className="stack narrow" aria-label="Delete activity">
+        {delErr && <Alert tone="warn" title={delErr} />}
+        {!askDelete ? <button type="button" className="btn btn-ghost" style={{ color: '#a13924', alignSelf: 'flex-start' }} onClick={() => { setAskDelete(true); setDelErr(''); }}><Trash2 className="i" aria-hidden="true" />Delete this activity</button> : (
+          <div className="card panel stack" role="group" aria-label="Confirm delete" style={{ borderColor: '#efc3b5', gap: 10 }}>
+            <p style={{ margin: 0 }}><b>Delete {act.title} and all its dates?</b> It disappears from Events for everyone. Volunteers signed up for upcoming dates are notified. If people are registered, cancel those dates instead.</p>
+            <div className="btn-pair">
+              <button type="button" className="btn btn-danger btn-sm" onClick={async () => { const res = await run(deleteActivity, { activityId: act.id, userId: user.id }); if (res.ok) nav('/manage/activities', { state: { flash: `${act.title} was deleted (${res.removedDates} dates).${res.notified ? ` ${res.notified} volunteer${res.notified === 1 ? ' was' : 's were'} notified.` : ''}` } }); else { setAskDelete(false); setDelErr(res.error); } }}>Yes, delete</button>
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => setAskDelete(false)}>Keep it</button>
+            </div>
+          </div>
         )}
       </section>
     </div>

@@ -96,3 +96,16 @@ test('rejects unknown actions and unknown users; admin reset needs the key', asy
   assert.equal(r.status, 403);
   await s.app.close(); rmSync(t.dir, { recursive: true, force: true });
 });
+
+test('deletes are saved and broadcast like any other change', async () => {
+  const t = tmp(); const s = await start(t.db);
+  const created = await s.post('createShift', { userId: 'u-elena', form: { title: 'Blanket drive', siteId: 'site-sh-harbor', place: '', date: laParts(Date.now() + 3 * 864e5).date, start: '10:00', end: '12:00', slots: '2', responsibilities: 'Hand out blankets.', arrival: '' } });
+  assert.equal(created.ok, true, created.error || JSON.stringify(created.errors));
+  const del = await s.post('deleteShift', { shiftId: created.shift.id, userId: 'u-elena' });
+  assert.equal(del.ok, true);
+  assert.deepEqual(del.changes.filter((c) => c.collection === 'shifts').map((c) => c.op), ['delete']);
+  const gone = await s.post('deleteShelter', { shelterId: 'sh-sunny', userId: 'u-sam' });
+  assert.equal(gone.ok, true);
+  assert.ok(!(await s.state()).shared.shelters.some((x) => x.id === 'sh-sunny'));
+  await s.app.close(); rmSync(t.dir, { recursive: true, force: true });
+});

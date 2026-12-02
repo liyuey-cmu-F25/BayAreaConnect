@@ -3,6 +3,7 @@
 // sample data is left as it was (only the registration-number counter moves forward).
 import assert from 'node:assert/strict';
 import { createApp, storeFromEnv } from './index.js';
+import { shelterToForm } from '../src/lib/rules.js';
 
 const step = (m) => console.log(`✔ ${m}`);
 const quiet = () => {};
@@ -45,10 +46,13 @@ step(`registration created and persisted (${r.reg.ref})`);
 
 const c = await post('cancelRegistration', { regId: r.reg.id, deviceId: 'supabase-check' });
 assert.equal(c.ok, true, c.error);
-r = await post('quickUpdateBeds', { shelterId: 'sh-harbor', availableBeds: before ?? 0, userId: 'u-elena' });
+// Restore the full original record (status included), not just the count — a quick update would re-derive status.
+r = await post('saveShelter', { shelterId: 'sh-harbor', userId: 'u-elena', form: shelterToForm(harbor) });
 assert.equal(r.ok, true, r.error);
 loaded = await fresh.load();
 assert.ok(!loaded.shared.registrations.some((x) => x.name === 'Supabase check'));
+const h2 = loaded.shared.shelters.find((x) => x.id === 'sh-harbor');
+assert.deepEqual([h2.availableBeds, h2.status], [harbor.availableBeds, harbor.status], 'Harbor House not restored exactly');
 step('test changes undone — sample data left as it was');
 
 ctrl.abort();

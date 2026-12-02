@@ -22,7 +22,7 @@ export function Notices() {
   return (
     <div className="stack" style={{ gap: 10 }} aria-label="Schedule updates">
       {mine.map((n) => {
-        const sh = state.shifts.find((s) => s.occurrenceId === n.occurrenceId);
+        const sh = n.shiftId ? state.shifts.find((s) => s.id === n.shiftId) : n.occurrenceId ? state.shifts.find((s) => s.occurrenceId === n.occurrenceId) : null;
         return (
           <Alert key={n.id} tone="soft" icon={CalendarClock} title={n.title}>
             {n.text} {n.by} updated it {fmtStamp(n.createdAt)}.

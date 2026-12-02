@@ -6,6 +6,7 @@ import {
   register, signUp, checkIn, saveShelter, shelterToForm, validateActivity, validateSchedule, publishActivity,
   updateOccurrence, occView, shiftView, findShifts, generateOccurrences,
   cancelRegistration, undoCheckIn, quickUpdateBeds, validateShelter,
+  deleteShelter, deleteActivity, createShift, updateShift, deleteShift,
 } from './rules.js';
 
 // Fixed "now": 10:00 AM Los Angeles today-ish; tests use the seed built at the same instant.
@@ -201,5 +202,51 @@ describe('Heuristic-evaluation fixes', () => {
     const s = fresh(); const f = shelterToForm(s.shelters.find((x) => x.id === 'sh-harbor'));
     expect(validateShelter({ ...f, opens: '08:00', closes: '07:00', overnightOk: false }).closes).toMatch(/overnight/);
     expect(validateShelter({ ...f, opens: '08:00', closes: '07:00', overnightOk: true }).closes).toBeUndefined();
+  });
+});
+
+describe('Create / update / delete for shelters, events and shifts', () => {
+  const shiftForm = (o = {}) => ({ title: 'Blanket drive', siteId: 'site-sh-harbor', place: 'Lobby', date: addDays(today, 3), start: '10:00', end: '12:00', slots: '3', responsibilities: 'Fold and hand out blankets.', arrival: '', ...o });
+  it('deletes a shelter (approved managers only)', () => {
+    const s = fresh();
+    expect(deleteShelter(s, { shelterId: 'sh-harbor', userId: 'u-sam' }).ok).toBe(false);
+    const r = deleteShelter(s, { shelterId: 'sh-harbor', userId: 'u-elena' });
+    expect(r.ok).toBe(true); expect(r.state.shelters.some((x) => x.id === 'sh-harbor')).toBe(false);
+    expect(r.state.sites.some((x) => x.id === 'site-sh-harbor')).toBe(true); // activities keep their location
+  });
+  it('refuses to delete an event while people are registered for upcoming dates', () => {
+    const r = deleteActivity(fresh(), { activityId: 'ac-breakfast', userId: 'u-elena' });
+    expect(r).toMatchObject({ ok: false, reason: 'registrations' });
+  });
+  it('deletes an event with its dates and shifts, notifying signed-up volunteers', () => {
+    const s0 = fresh();
+    const occ = s0.occurrences.find((o) => o.activityId === 'ac-benefits' && o.date > today);
+    const sh = s0.shifts.find((x) => x.occurrenceId === occ.id);
+    const s = signUp(s0, { shiftId: sh.id, userId: 'u-maya' }, NOW).state;
+    const r = deleteActivity(s, { activityId: 'ac-benefits', userId: 'u-elena' }, NOW);
+    expect(r.ok).toBe(true);
+    expect(r.state.occurrences.some((o) => o.activityId === 'ac-benefits')).toBe(false);
+    expect(r.state.shifts.some((x) => x.id === sh.id)).toBe(false);
+    expect(r.state.assignments.some((a) => a.shiftId === sh.id)).toBe(false);
+    expect(r.state.notices.find((n) => n.userId === 'u-maya' && /removed/.test(n.text))).toBeTruthy();
+  });
+  it('creates, edits (with a notice) and deletes a shift (with a notice)', () => {
+    const s = fresh();
+    expect(createShift(s, { form: shiftForm({ title: '' }), userId: 'u-elena' }, NOW).errors.title).toBeTruthy();
+    expect(createShift(s, { form: shiftForm({ siteId: 'site-sh-riverside' }), userId: 'u-elena' }, NOW).errors.siteId).toBeTruthy();
+    const c = createShift(s, { form: shiftForm(), userId: 'u-elena' }, NOW);
+    expect(c.ok).toBe(true);
+    const s2 = signUp(c.state, { shiftId: c.shift.id, userId: 'u-maya' }, NOW).state;
+    expect(updateShift(s2, { shiftId: c.shift.id, form: shiftForm({ slots: '0' }), userId: 'u-elena' }, NOW).errors.slots).toBeTruthy();
+    const u = updateShift(s2, { shiftId: c.shift.id, form: shiftForm({ start: '13:00', end: '15:00' }), userId: 'u-elena' }, NOW);
+    expect(u.ok).toBe(true); expect(u.notified).toBe(1);
+    expect(updateShift(s2, { shiftId: c.shift.id, form: shiftForm(), userId: 'u-sam' }, NOW).ok).toBe(false);
+    const d = deleteShift(u.state, { shiftId: c.shift.id, userId: 'u-elena' }, NOW);
+    expect(d.ok).toBe(true); expect(d.notified).toBe(1);
+    expect(d.state.assignments.some((a) => a.shiftId === c.shift.id)).toBe(false);
+  });
+  it('does not let the Shifts section edit an event’s own check-in shift', () => {
+    const s = fresh(); const sh = s.shifts.find((x) => x.occurrenceId);
+    expect(deleteShift(s, { shiftId: sh.id, userId: 'u-elena' }).ok).toBe(false);
   });
 });

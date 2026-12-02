@@ -17,6 +17,7 @@ import EditShelter from './pages/manager/EditShelter.jsx';
 import Activities from './pages/manager/Activities.jsx';
 import CreateActivity from './pages/manager/CreateActivity.jsx';
 import ActivityDetail from './pages/manager/ActivityDetail.jsx';
+import ManageShifts, { EditShift } from './pages/manager/ManageShifts.jsx';
 
 function Require({ role, children }) {
   const { user } = useStore();
@@ -54,6 +55,9 @@ export default function App() {
             <Route path="/manage/activities" element={<Require role="manager"><Activities /></Require>} />
             <Route path="/manage/activities/new" element={<Require role="manager"><CreateActivity /></Require>} />
             <Route path="/manage/activity/:id" element={<Require role="manager"><ActivityDetail /></Require>} />
+            <Route path="/manage/shifts" element={<Require role="manager"><ManageShifts /></Require>} />
+            <Route path="/manage/shift/new" element={<Require role="manager"><EditShift /></Require>} />
+            <Route path="/manage/shift/:id" element={<Require role="manager"><EditShift /></Require>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Layout>

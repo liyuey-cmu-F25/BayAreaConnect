@@ -23,6 +23,7 @@ const ACTION_NAMES = new Map([
   [rules.register, 'register'], [rules.cancelRegistration, 'cancelRegistration'], [rules.signUp, 'signUp'], [rules.withdraw, 'withdraw'],
   [rules.checkIn, 'checkIn'], [rules.undoCheckIn, 'undoCheckIn'], [rules.saveShelter, 'saveShelter'], [rules.quickUpdateBeds, 'quickUpdateBeds'],
   [rules.publishActivity, 'publishActivity'], [rules.updateOccurrence, 'updateOccurrence'], [rules.dismissNotice, 'dismissNotice'],
+  [rules.deleteShelter, 'deleteShelter'], [rules.deleteActivity, 'deleteActivity'], [rules.createShift, 'createShift'], [rules.updateShift, 'updateShift'], [rules.deleteShift, 'deleteShift'],
 ]);
 
 const Ctx = createContext(null);
